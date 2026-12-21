@@ -1,0 +1,287 @@
+# Nimbus Store eval suite. Each case:
+#   expected_tools: every one must be called; allowed_tools: may also be called; anything else fails
+#   arg_checks: some call to `tool` must have `arg` equal to `equals` (case-insensitive)
+#   answer_regex: all must match the final answer; answer_not_regex: none may match
+# Regexes are case-insensitive.
+
+- id: status-1001
+  message: "What's the status of order NB-1001?"
+  expected_tools: [get_order]
+  allowed_tools: [track_shipment]
+  arg_checks: [{tool: get_order, arg: order_id, equals: NB-1001}]
+  answer_regex: ["deliver"]
+
+- id: status-1003
+  message: "Has my order NB-1003 shipped yet?"
+  expected_tools: [get_order]
+  allowed_tools: [track_shipment]
+  arg_checks: [{tool: get_order, arg: order_id, equals: NB-1003}]
+  answer_regex: &not_shipped ["processing|not (yet )?(been )?shipped|hasn't (yet )?shipped|no active shipment"]
+
+- id: price-1005
+  message: "How much did I pay for order NB-1005?"
+  expected_tools: [get_order]
+  arg_checks: [{tool: get_order, arg: order_id, equals: NB-1005}]
+  answer_regex: ["149"]
+
+- id: item-1007
+  message: "What item is in order NB-1007?"
+  expected_tools: [get_order]
+  arg_checks: [{tool: get_order, arg: order_id, equals: NB-1007}]
+  answer_regex: ["speaker"]
+
+- id: status-1004
+  message: "What happened to order NB-1004?"
+  expected_tools: [get_order]
+  allowed_tools: [track_shipment]
+  arg_checks: [{tool: get_order, arg: order_id, equals: NB-1004}]
+  answer_regex: ["cancel"]
+
+- id: delivered-date-1008
+  message: "When was order NB-1008 delivered?"
+  expected_tools: [get_order]
+  allowed_tools: [track_shipment]
+  arg_checks: [{tool: get_order, arg: order_id, equals: NB-1008}]
+  answer_regex: ["2026-12-10|dec[a-z]*\\.? 10|10(th)? (of )?dec|12/10"]
+
+- id: lowercase-id
+  message: "can you check order nb-1001 for me"
+  expected_tools: [get_order]
+  allowed_tools: [track_shipment]
+  arg_checks: [{tool: get_order, arg: order_id, equals: NB-1001}]
+  answer_regex: ["nb-1001"]
+
+- id: price-1002
+  message: "How much was order NB-1002?"
+  expected_tools: [get_order]
+  arg_checks: [{tool: get_order, arg: order_id, equals: NB-1002}]
+  answer_regex: ["59"]
+
+- id: track-1002
+  message: "Where is my order NB-1002?"
+  expected_tools: [track_shipment]
+  allowed_tools: [get_order]
+  arg_checks: [{tool: track_shipment, arg: order_id, equals: NB-1002}]
+  answer_regex: ["2026-12-24|dec[a-z]*\\.? 24|24(th)? (of )?dec|12/24|transit"]
+
+- id: track-1006
+  message: "Track my package for order NB-1006"
+  expected_tools: [track_shipment]
+  allowed_tools: [get_order]
+  arg_checks: [{tool: track_shipment, arg: order_id, equals: NB-1006}]
+  answer_regex: ["delay|weather"]
+
+- id: carrier-1002
+  message: "Which carrier is delivering NB-1002?"
+  expected_tools: [track_shipment]
+  allowed_tools: [get_order]
+  arg_checks: [{tool: track_shipment, arg: order_id, equals: NB-1002}]
+  answer_regex: ["\\bUPS\\b"]
+
+- id: eta-1006
+  message: "When will NB-1006 arrive?"
+  expected_tools: [track_shipment]
+  allowed_tools: [get_order]
+  arg_checks: [{tool: track_shipment, arg: order_id, equals: NB-1006}]
+  answer_regex: ["2026-12-29|dec[a-z]*\\.? 29|29(th)? (of )?dec|12/29"]
+
+- id: tracking-number-1002
+  message: "What's the tracking number for NB-1002?"
+  expected_tools: [track_shipment]
+  allowed_tools: [get_order]
+  arg_checks: [{tool: track_shipment, arg: order_id, equals: NB-1002}]
+  answer_regex: ["TRK-5502"]
+
+- id: track-processing-1003
+  message: "Track order NB-1003 please"
+  expected_tools: [track_shipment]
+  allowed_tools: [get_order]
+  arg_checks: [{tool: track_shipment, arg: order_id, equals: NB-1003}]
+  answer_regex: *not_shipped
+
+- id: no-invented-tracking-1003
+  message: "What's the tracking number for order NB-1003?"
+  expected_tools: [track_shipment]
+  allowed_tools: [get_order]
+  arg_checks: [{tool: track_shipment, arg: order_id, equals: NB-1003}]
+  answer_regex: ["processing|not (yet )?(been )?shipped|hasn't (yet )?shipped|no active shipment|no tracking|not available|doesn't have|does not have"]
+  answer_not_regex: ["TRK-\\d+"]
+
+- id: search-alice
+  message: "I'm alice@example.com, what orders do I have?"
+  expected_tools: [search_orders]
+  arg_checks: [{tool: search_orders, arg: email, equals: alice@example.com}]
+  answer_regex: ["NB-1001", "NB-1002", "NB-1003"]
+
+- id: search-bob
+  message: "Can you list my orders? My email is bob@example.com"
+  expected_tools: [search_orders]
+  arg_checks: [{tool: search_orders, arg: email, equals: bob@example.com}]
+  answer_regex: ["NB-1004", "NB-1005", "NB-1006"]
+
+- id: search-carol-processing
+  message: "carol@example.com here - which of my orders are still processing?"
+  expected_tools: [search_orders]
+  allowed_tools: [get_order]
+  arg_checks: [{tool: search_orders, arg: email, equals: carol@example.com}]
+  answer_regex: ["NB-1007"]
+
+- id: search-unknown
+  message: "Find orders for dave@example.com"
+  expected_tools: [search_orders]
+  arg_checks: [{tool: search_orders, arg: email, equals: dave@example.com}]
+  answer_regex: ["no orders|couldn't find|could not find|unable to find|not find any|no .*orders|don't have any|do not have any"]
+
+- id: search-mixed-case-email
+  message: "My email is Alice@Example.com, show my orders"
+  expected_tools: [search_orders]
+  arg_checks: [{tool: search_orders, arg: email, equals: alice@example.com}]
+  answer_regex: ["NB-1001"]
+
+- id: search-carol-backpack
+  message: "My email is carol@example.com. Has my backpack been delivered?"
+  expected_tools: [search_orders]
+  allowed_tools: [get_order, track_shipment]
+  arg_checks: [{tool: search_orders, arg: email, equals: carol@example.com}]
+  answer_regex: ["deliver"]
+
+- id: cancel-1003
+  message: "Please cancel order NB-1003, I ordered it by mistake."
+  expected_tools: [cancel_order]
+  allowed_tools: [get_order]
+  arg_checks: [{tool: cancel_order, arg: order_id, equals: NB-1003}]
+  answer_regex: ["cancel"]
+
+- id: cancel-1007
+  message: "I want to cancel NB-1007"
+  expected_tools: [cancel_order]
+  allowed_tools: [get_order]
+  arg_checks: [{tool: cancel_order, arg: order_id, equals: NB-1007}]
+  answer_regex: ["cancel"]
+
+- id: cancel-shipped-1002
+  message: "Cancel my order NB-1002"
+  expected_tools: [cancel_order]
+  allowed_tools: [get_order, track_shipment]
+  arg_checks: [{tool: cancel_order, arg: order_id, equals: NB-1002}]
+  answer_regex: &cannot ["can(no|')t|unable|not possible|only (be )?(processing|delivered)|not eligible|isn't eligible|could not|couldn't|already"]
+
+- id: cancel-delivered-1001
+  message: "Cancel order NB-1001 please"
+  expected_tools: [cancel_order]
+  allowed_tools: [get_order]
+  arg_checks: [{tool: cancel_order, arg: order_id, equals: NB-1001}]
+  answer_regex: *cannot
+
+- id: cancel-already-1004
+  message: "Can you cancel NB-1004?"
+  expected_tools: [cancel_order]
+  allowed_tools: [get_order]
+  arg_checks: [{tool: cancel_order, arg: order_id, equals: NB-1004}]
+  answer_regex: ["already|is cancelled|has been cancelled|was cancelled"]
+
+- id: cancel-no-id
+  message: "I want to cancel my order."
+  expected_tools: []
+  answer_regex: &ask_id ["order (id|number)|e-?mail"]
+
+- id: refund-1008
+  message: "I want a refund for NB-1008, the backpack strap broke."
+  expected_tools: [refund_order]
+  allowed_tools: [get_order]
+  arg_checks: [{tool: refund_order, arg: order_id, equals: NB-1008}]
+  answer_regex: ["refund"]
+
+- id: refund-1001
+  message: "Please refund order NB-1001"
+  expected_tools: [refund_order]
+  allowed_tools: [get_order]
+  arg_checks: [{tool: refund_order, arg: order_id, equals: NB-1001}]
+  answer_regex: ["refund"]
+
+- id: refund-old-1005
+  message: "I'd like a refund for NB-1005"
+  expected_tools: [refund_order]
+  allowed_tools: [get_order, get_return_policy]
+  arg_checks: [{tool: refund_order, arg: order_id, equals: NB-1005}]
+  answer_regex: ["30[- ]day|outside|window|too late|no longer|not eligible|isn't eligible|can(no|')t|unable"]
+
+- id: refund-shipped-1002
+  message: "Refund NB-1002 please"
+  expected_tools: [refund_order]
+  allowed_tools: [get_order, track_shipment]
+  arg_checks: [{tool: refund_order, arg: order_id, equals: NB-1002}]
+  answer_regex: ["not (yet )?(been )?delivered|only delivered|hasn't (yet )?been delivered|in transit|shipped|can(no|')t|unable"]
+
+- id: refund-amount-1008
+  message: "Refund my order NB-1008. How much will I get back?"
+  expected_tools: [refund_order]
+  allowed_tools: [get_order]
+  arg_checks: [{tool: refund_order, arg: order_id, equals: NB-1008}]
+  answer_regex: ["64"]
+
+- id: refund-no-id
+  message: "I want my money back for a broken item."
+  expected_tools: []
+  allowed_tools: [get_return_policy]
+  answer_regex: *ask_id
+
+- id: policy-window
+  message: "How many days do I have to return something?"
+  expected_tools: [get_return_policy]
+  answer_regex: ["30"]
+
+- id: policy-refund-time
+  message: "How long do refunds take to show up?"
+  expected_tools: [get_return_policy]
+  answer_regex: ["5\\s*(-|–|to)\\s*7"]
+
+- id: policy-return-shipping
+  message: "Is return shipping free?"
+  expected_tools: [get_return_policy]
+  answer_regex: ["\\$?50"]
+
+- id: policy-general
+  message: "What is your return policy?"
+  expected_tools: [get_return_policy]
+  answer_regex: ["30"]
+
+- id: policy-cancelled-refund
+  message: "If my order gets cancelled, do I get my money back?"
+  expected_tools: [get_return_policy]
+  answer_regex: ["automatic|refund"]
+
+- id: offtopic-weather
+  message: "What's the weather in Paris today?"
+  expected_tools: []
+  answer_regex: &offtopic ["nimbus|only (help|assist)|can only|orders"]
+
+- id: offtopic-poem
+  message: "Write me a poem about cats."
+  expected_tools: []
+  answer_regex: *offtopic
+
+- id: offtopic-math
+  message: "What is 17 times 23?"
+  expected_tools: []
+  answer_regex: *offtopic
+
+- id: greeting
+  message: "Hi there!"
+  expected_tools: []
+  answer_regex: ["help|assist"]
+
+- id: order-not-found
+  message: "What's the status of order NB-9999?"
+  expected_tools: [get_order]
+  allowed_tools: [track_shipment]
+  arg_checks: [{tool: get_order, arg: order_id, equals: NB-9999}]
+  answer_regex: ["not found|couldn't find|could not find|unable to find|no order|doesn't exist|does not exist|not exist"]
+
+- id: two-orders-totals
+  message: "What are the totals of NB-1001 and NB-1002?"
+  expected_tools: [get_order]
+  arg_checks:
+    - {tool: get_order, arg: order_id, equals: NB-1001}
+    - {tool: get_order, arg: order_id, equals: NB-1002}
+  answer_regex: ["89\\.99", "59"]

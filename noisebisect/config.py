@@ -11,9 +11,10 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    llm_provider: str = "anthropic"
+    llm_provider: str = "ollama"
     llm_api_key: SecretStr | None = None
-    agent_model: str = ""
+    ollama_url: str = "http://localhost:11434"
+    agent_model: str = ""  # empty: use the model in demo-agent/agent/config.yaml
     bot_model: str = ""
     vision_model: str = ""
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
@@ -22,8 +23,9 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     mlflow_tracking_uri: str = "http://localhost:5000"
 
-    max_llm_calls: int = 500
-    max_usd: float = 5.0
+    max_llm_calls: int = 1000
+    max_usd: float = 0.0
+    eval_workers: int = 2
 
     github_token: SecretStr | None = None
 
