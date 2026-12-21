@@ -1,0 +1,27 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# ml / runtime outputs
+artifacts/
+mlruns/
+mlflow-data/
+
+# node
+node_modules/
+.next/
+
+# os / editor
+.DS_Store
+Thumbs.db
+.vscode/
