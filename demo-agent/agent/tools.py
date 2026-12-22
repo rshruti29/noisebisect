@@ -228,5 +228,5 @@ def call_tool(name: str, args: dict[str, Any]) -> str:
         return json.dumps({"error": f"Unknown tool {name}"})
     try:
         return json.dumps(fn(**args))
-    except TypeError as e:
+    except Exception as e:  # model-supplied args (wrong names, lists, ...) must not crash the run
         return json.dumps({"error": f"Bad arguments for {name}: {e}"})

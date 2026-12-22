@@ -35,6 +35,9 @@ def test_tool_rules() -> None:
     assert "error" in tools.get_order("NB-9999")
     assert json.loads(tools.call_tool("nope", {}))["error"].startswith("Unknown tool")
     assert "Bad arguments" in json.loads(tools.call_tool("get_order", {"x": 1}))["error"]
+    # Seen in a real run: the model passed a list of IDs.
+    bad = tools.call_tool("get_order", {"order_id": ["NB-1001", "NB-1002"]})
+    assert "Bad arguments" in json.loads(bad)["error"]
 
 
 CASE = {

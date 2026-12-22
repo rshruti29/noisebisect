@@ -56,6 +56,8 @@ def test_runs_seeds_and_caches(repo: Path) -> None:
     again = run_eval(repo, "HEAD", 4, seed_base=10, subdir="agent", cache=cache, budget=budget)
     assert [r.cached for r in again] == [True, True, True, False]  # only run 4 is new
     assert _calls(repo) == 4
+    other = run_eval(repo, "HEAD", 1, seed_base=50, subdir="agent", cache=cache, budget=budget)
+    assert not other[0].cached and other[0].seed == 50  # new seed => no stale cache hit
     out = subprocess.run(
         ["git", "-C", str(repo), "worktree", "list"], capture_output=True, text=True, check=True
     ).stdout

@@ -105,7 +105,7 @@ def run_eval(
     repo = Path(repo_path).resolve()
     sha = _git(repo, "rev-parse", f"{commit}^{{commit}}")
     # Tree hash of the eval folder: changes whenever any case or eval code changes.
-    case_hash = _git(repo, "rev-parse", f"{sha}:{subdir}/evals")[:12]
+    case_hash = _git(repo, "rev-parse", f"{sha}:{subdir}/evals" if subdir else f"{sha}:evals")[:12]
     model_id = s.agent_model or "config"
     eval_cmd = eval_cmd or DEFAULT_EVAL_CMD
     budget = budget or Budget(s.max_llm_calls, s.max_usd)
@@ -115,7 +115,8 @@ def run_eval(
     results: dict[int, RunResult] = {}
     todo: list[int] = []
     for i in range(n_runs):
-        hit = cache.get(ResultCache.key(sha, model_id, case_hash, i))
+        # Keyed by seed, not position: run i of seed_base 10 must not reuse seed_base 0 results.
+        hit = cache.get(ResultCache.key(sha, model_id, case_hash, seed_base + i))
         if hit is not None:
             results[i] = RunResult(**{**hit, "cached": True})
         else:
@@ -148,7 +149,7 @@ def run_eval(
                     },
                     case_passed={c["id"]: c["passed"] for c in raw["cases"]},
                 )
-                cache.set(ResultCache.key(sha, model_id, case_hash, i), asdict(r))
+                cache.set(ResultCache.key(sha, model_id, case_hash, seed_base + i), asdict(r))
                 return r
 
             with ThreadPoolExecutor(max_workers=workers) as pool:

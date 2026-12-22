@@ -25,8 +25,8 @@ class ResultCache:
                 self.redis = None  # Redis down: disk cache still works
 
     @staticmethod
-    def key(commit_sha: str, model_id: str, case_set_hash: str, run_index: int) -> str:
-        return f"evalrun:{commit_sha}:{model_id}:{case_set_hash}:{run_index}"
+    def key(commit_sha: str, model_id: str, case_set_hash: str, seed: int) -> str:
+        return f"evalrun:{commit_sha}:{model_id}:{case_set_hash}:{seed}"
 
     def _path(self, key: str) -> Path:
         return self.dir / f"{hashlib.sha256(key.encode()).hexdigest()[:32]}.json"
