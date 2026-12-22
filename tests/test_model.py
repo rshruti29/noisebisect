@@ -8,6 +8,7 @@ import pytest
 
 from noisebisect.features.extract import FEATURES, extract, file_type
 from noisebisect.model.predict import predict_risk
+from noisebisect.model.report import _real_metrics
 from noisebisect.model.train import evaluate, fit_final, metrics
 from noisebisect.mutations.operators import generate
 
@@ -69,3 +70,9 @@ def test_train_evaluate_predict() -> None:
     risky = predict_risk(m.path, m.before_text, m.after_text, bundle)
     assert 0.5 < risky.score <= 1 and risky.top_reasons
     assert predict_risk(m.path, m.before_text, m.before_text + "\n# x\n", bundle).score == 0
+
+
+def test_unchecked_real_labels_are_never_scored(tmp_path: Path) -> None:
+    rows = tmp_path / "changes.jsonl"
+    rows.write_text('{"label": null}\n{"label": null}\n', encoding="utf-8")
+    assert _real_metrics({}, rows) is None  # an empty bundle would crash if it were used
