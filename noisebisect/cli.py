@@ -14,8 +14,11 @@ from noisebisect.bisect.engine import BisectConfig, BisectReport
 from noisebisect.bisect.engine import bisect as run_bisect
 from noisebisect.bisect.gitscore import commit_range, eval_scorer
 from noisebisect.config import get_settings
-from noisebisect.evalrun import ResultCache, run_eval
+from noisebisect.evalrun import Budget, ResultCache, run_eval
+from noisebisect.mutations.labeling import label_mutations, to_row
+from noisebisect.mutations.operators import generate
 
+dataset_app = typer.Typer(help="Build the labeled mutation dataset.")
 app = typer.Typer(help="NoiseBisect: catch AI regressions before your users do.")
 
 
@@ -116,6 +119,57 @@ def bench(
     typer.echo(f"{trials} trials, resampled from {runs} real runs per commit")
     for row in benchmark(pools, t["culprit_index"], trials):
         typer.echo(f"  {row.method:<24} accuracy {row.accuracy:.1%}  runs {row.mean_runs:.1f}")
+
+
+app.add_typer(dataset_app, name="dataset")
+
+
+@dataset_app.callback()
+def dataset_main() -> None:
+    """Keeps `noisebisect dataset build` as a subcommand."""
+
+
+@dataset_app.command()
+def build(
+    out: str = typer.Option("data/synthetic/mutations.parquet", help="Output file."),
+    per_mutation: int = typer.Option(3, help="Eval runs per mutation."),
+    baseline_runs: int = typer.Option(8, help="Baseline runs of the unchanged agent."),
+    truth: str = typer.Option("demo-agent/GROUND_TRUTH.json", help="Names the baseline commit."),
+) -> None:
+    """Run and label every mutation of the demo agent, then save the dataset."""
+    import pandas as pd  # slow import, only needed here
+
+    s = get_settings()
+    t = json.loads(Path(truth).read_text(encoding="utf-8"))
+    cache, budget = _cache(), Budget(s.max_llm_calls, s.max_usd)
+    # The first history commit is the unchanged demo agent.
+    base = run_eval(
+        t["history_repo"], t["good_sha"], baseline_runs, subdir="", cache=cache, budget=budget
+    )
+    root = Path("demo-agent")
+    mutations = generate(root)
+    rows = []
+    for r in label_mutations(
+        root,
+        mutations,
+        [b.case_passed for b in base],
+        model=base[0].model,
+        cache=cache,
+        budget=budget,
+        runs=per_mutation,
+        workers=s.eval_workers,
+    ):
+        rows.append(to_row(r, "demo-agent"))
+        drop = statistics.mean(r.baseline_scores) - statistics.mean(r.mutated_scores)
+        typer.echo(
+            f"[{len(rows)}/{len(mutations)}] {r.mutation.id:<30} drop {drop * 100:5.1f} "
+            f"p {r.p_value:.3f} label {r.label}"
+        )
+    df = pd.DataFrame(rows)
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    df.to_parquet(out, index=False)
+    typer.echo(f"saved {len(df)} rows to {out}; {df['label'].mean():.0%} are regressions")
+    typer.echo(df.groupby("mutation_type")["label"].agg(["count", "sum"]).to_string())
 
 
 if __name__ == "__main__":

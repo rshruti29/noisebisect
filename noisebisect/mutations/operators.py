@@ -24,6 +24,7 @@ class Mutation:
     before_text: str  # full file before
     after_text: str  # full file after
     tool: str = ""  # tool whose description or name changed
+    copied_from: str = ""  # tool whose description was copied onto `tool`
     renamed_to: str = ""  # set when the tool was renamed; expected tool names follow
 
 
@@ -143,12 +144,12 @@ def _prompt(text: str) -> Iterator[tuple[str, str]]:
 
 
 def _tools(source: str) -> Iterator[tuple[str, str, str, str]]:
-    """Yields (type, tool, renamed_to, new source)."""
+    """Yields (type, tool, other name: copied from or renamed to, new source)."""
     descriptions = {d.name: d.text for d in tool_descriptions(source)}
     for tool in descriptions:
         for other, text in descriptions.items():
             if other != tool:
-                yield "make_tools_confusable", tool, "", set_description(source, tool, text)
+                yield "make_tools_confusable", tool, other, set_description(source, tool, text)
         for text in VAGUE:
             yield "vague_tool_description", tool, "", set_description(source, tool, text)
     for old, new in RENAMES.items():
@@ -184,19 +185,29 @@ def generate(agent_root: Path) -> list[Mutation]:
     files = {p: (agent_root / p).read_text(encoding="utf-8") for p in FILE_TYPES}
     out: list[Mutation] = []
 
-    def add(kind: str, path: str, after: str, tool: str = "", renamed: str = "") -> None:
+    def add(kind: str, path: str, after: str, tool: str = "", other: str = "") -> None:
         if after == files[path]:
             raise ValueError(f"{kind} left {path} unchanged")
         n = sum(m.mutation_type == kind for m in out)
         file_type = "code" if kind == "harmless_change" and path == TOOLS else FILE_TYPES[path]
         out.append(
-            Mutation(f"{kind}-{n:02d}", kind, file_type, path, files[path], after, tool, renamed)
+            Mutation(
+                id=f"{kind}-{n:02d}",
+                mutation_type=kind,
+                file_type=file_type,
+                path=path,
+                before_text=files[path],
+                after_text=after,
+                tool=tool,
+                copied_from=other if kind == "make_tools_confusable" else "",
+                renamed_to=other if kind == "rename_tool_ambiguous" else "",
+            )
         )
 
     for kind, after in _prompt(files[PROMPT]):
         add(kind, PROMPT, after)
-    for kind, tool, renamed, after in _tools(files[TOOLS]):
-        add(kind, TOOLS, after, tool, renamed)
+    for kind, tool, other, after in _tools(files[TOOLS]):
+        add(kind, TOOLS, after, tool, other)
     for kind, after in _config(files[CONFIG]):
         add(kind, CONFIG, after)
     for path, after in _harmless(files):
