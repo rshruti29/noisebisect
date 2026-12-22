@@ -3,18 +3,23 @@
 import json
 import shlex
 import statistics
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
 import typer
 
 from noisebisect import __version__
+from noisebisect.api.store import Store
 from noisebisect.bisect.bench import benchmark
 from noisebisect.bisect.engine import BisectConfig, BisectReport
 from noisebisect.bisect.engine import bisect as run_bisect
 from noisebisect.bisect.gitscore import commit_range, eval_scorer
+from noisebisect.bisect.pba import mixed_prior
 from noisebisect.config import get_settings
 from noisebisect.evalrun import Budget, ResultCache, run_eval
+from noisebisect.github.guard import commit_risk, format_comment, score_range
+from noisebisect.model.predict import MODEL_PATH
 from noisebisect.mutations.labeling import label_mutations, to_row
 from noisebisect.mutations.operators import generate
 
@@ -107,6 +112,7 @@ def bench(
     truth: str = typer.Option("demo-agent/GROUND_TRUTH.json", help="Ground-truth file."),
     runs: int = typer.Option(4, help="Real runs per commit to resample from."),
     trials: int = typer.Option(500, help="Simulated bisects per method."),
+    prior_weight: float = typer.Option(0.5, help="Share of the prior taken from risk scores."),
 ) -> None:
     """Compare NoiseBisect with plain git bisect and with running every commit 20 times."""
     t = json.loads(Path(truth).read_text(encoding="utf-8"))
@@ -116,9 +122,21 @@ def bench(
         [r.overall for r in run_eval(t["history_repo"], c.sha, runs, subdir="", cache=cache)]
         for c in commits
     ]
+    prior = None
+    if MODEL_PATH.exists():
+        risks = [commit_risk(t["history_repo"], c.sha) for c in commits[1:]]
+        prior = mixed_prior(risks, prior_weight)
     typer.echo(f"{trials} trials, resampled from {runs} real runs per commit")
-    for row in benchmark(pools, t["culprit_index"], trials):
+    rows = benchmark(pools, t["culprit_index"], trials, prior=prior)
+    for row in rows:
         typer.echo(f"  {row.method:<24} accuracy {row.accuracy:.1%}  runs {row.mean_runs:.1f}")
+    result = {
+        "runs_per_commit": runs,
+        "culprit": t["culprit_index"],
+        "commit_means": [statistics.mean(p) for p in pools],
+        "rows": [asdict(row) for row in rows],
+    }
+    Path("artifacts/benchmarks.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
 
 
 app.add_typer(dataset_app, name="dataset")
@@ -170,6 +188,89 @@ def build(
     df.to_parquet(out, index=False)
     typer.echo(f"saved {len(df)} rows to {out}; {df['label'].mean():.0%} are regressions")
     typer.echo(df.groupby("mutation_type")["label"].agg(["count", "sum"]).to_string())
+
+
+@app.command()
+def train(
+    dataset: str = typer.Option("data/synthetic/mutations.parquet", help="Labeled mutations."),
+    real: str = typer.Option("data/real/changes.jsonl", help="Real changes, only for testing."),
+    log: bool = typer.Option(False, "--mlflow", help="Also log metrics to MLflow."),
+) -> None:
+    """Train the risk model and write its metrics and model card."""
+    from noisebisect.model.report import log_to_mlflow, train_and_report
+
+    report = train_and_report(
+        Path(dataset), Path(real), Path("artifacts/metrics.json"), Path("MODEL_CARD.md")
+    )
+    for name, splits in report["models"].items():
+        for split, m in splits.items():
+            typer.echo(
+                f"{name:<9} {split:<21} ROC-AUC {m['roc_auc']:.2f}  PR-AUC {m['pr_auc']:.2f}  "
+                f"Brier {m['brier']:.2f}"
+            )
+    typer.echo(f"saved {report['chosen']} to {MODEL_PATH}")
+    if log:
+        log_to_mlflow(report, get_settings().mlflow_tracking_uri)
+
+
+@app.command()
+def review(
+    commit: str = typer.Option(..., help="Commit to explain and fix."),
+    repo: str = typer.Option(".", help="Git repo with the agent at its root."),
+    runs: int = typer.Option(5, help="Eval runs per version when checking a fix."),
+) -> None:
+    """Explain a risky commit and look for a fix that real evals confirm."""
+    from noisebisect.bot.graph import format_output
+    from noisebisect.bot.verify import review_commit
+
+    state = review_commit(Path(repo), commit, _cache(), runs)
+    text = format_output(state)
+    typer.echo(text)
+    fix = state["fix"]
+    Store(Path("artifacts/noisebisect.db")).save_review(
+        commit,
+        {
+            "id": commit,
+            "path": state["path"],
+            "tool": state["tool"],
+            "risk": state["risk"],
+            "reasons": state["reasons"],
+            "explanation": state["explanation"],
+            "broken_scores": state["broken_scores"],
+            "trials": state["trials"],
+            "fix": None if fix is None else {"kind": fix.kind, "snippet": fix.snippet},
+            "markdown": text,
+        },
+    )
+
+
+@app.command()
+def guard(
+    base: str = typer.Option(..., help="Commit the PR branched from."),
+    head: str = typer.Option("HEAD", help="Last commit of the PR."),
+    repo: str = typer.Option(".", help="Git repo."),
+    out: str = typer.Option("", help="Write the comment here instead of printing it."),
+    fail_above: float = typer.Option(1.0, help="Exit with an error above this risk."),
+) -> None:
+    """Score the prompt, tool and config changes of a pull request."""
+    files = score_range(repo, base, head)
+    comment = format_comment(files)
+    if out:
+        Path(out).write_text(comment, encoding="utf-8")
+    else:
+        typer.echo(comment)
+    if files and files[0].risk.score > fail_above:
+        raise typer.Exit(1)
+
+
+@app.command()
+def serve(port: int = typer.Option(8000, help="Port on this computer.")) -> None:
+    """Start the API. It listens on localhost only, because it has no login."""
+    import uvicorn
+
+    from noisebisect.api.app import create_app
+
+    uvicorn.run(create_app(), host="127.0.0.1", port=port)
 
 
 if __name__ == "__main__":
