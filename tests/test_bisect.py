@@ -2,12 +2,15 @@
 
 import math
 import random
+import subprocess
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from noisebisect.bisect.bench import benchmark, plain_git_bisect, run_everything
 from noisebisect.bisect.engine import BisectConfig, bisect
+from noisebisect.bisect.gitscore import commit_range
 from noisebisect.bisect.noise import check_noise
 from noisebisect.bisect.pba import Pba, mixed_prior
 from noisebisect.bisect.sprt import Sprt, Verdict
@@ -120,3 +123,17 @@ def test_baselines_and_benchmark_without_noise() -> None:
     assert run_everything(30, clean) == (19, 600)
     rows = benchmark([[clean(c, 0)] for c in range(30)], 19, 5, prior=[1.0] * 29)
     assert [r.accuracy for r in rows] == [1.0] * 4
+
+
+def test_commit_range_is_oldest_first(tmp_path: Path) -> None:
+    def git(*args: str) -> None:
+        ident = ["-c", "user.name=t", "-c", "user.email=t@example.com"]
+        subprocess.run(["git", "-C", str(tmp_path), *ident, *args], check=True, capture_output=True)
+
+    git("init", "-q")
+    for m in ("one", "two", "three"):
+        git("commit", "-q", "--allow-empty", "-m", m)
+    commits = commit_range(str(tmp_path), "HEAD~2", "HEAD")
+    assert [c.message for c in commits] == ["one", "two", "three"]
+    with pytest.raises(ValueError):
+        commit_range(str(tmp_path), "HEAD", "HEAD")
