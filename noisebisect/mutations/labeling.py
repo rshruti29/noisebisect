@@ -20,6 +20,7 @@ from noisebisect.evalrun.runner import DEFAULT_EVAL_CMD, _run_once
 from noisebisect.mutations.operators import Mutation
 
 Case = dict[str, Any]
+RunOnce = Callable[[Path, list[str], int, int], dict[str, Any]]
 Baseline = Sequence[dict[str, bool]]  # one {case id: passed} per baseline run
 
 # For prompt and config edits, which can affect anything: cases spread over the behaviors.
@@ -90,6 +91,39 @@ def _write_variant(agent_root: Path, dest: Path, m: Mutation, cases: Sequence[Ca
     (dest / "evals" / "cases.yaml").write_text(text, encoding="utf-8", newline="\n")
 
 
+def run_variant(
+    agent_root: Path,
+    m: Mutation,
+    ids: Sequence[str],
+    *,
+    model: str,
+    cache: ResultCache,
+    budget: Budget,
+    runs: int,
+    workers: int = 1,
+    run_once: RunOnce = _run_once,
+) -> tuple[list[float], int]:
+    """Scores of `runs` eval runs of the mutated agent on the given cases, and LLM calls used."""
+    cases_text = (agent_root / "evals" / "cases.yaml").read_text(encoding="utf-8")
+    by_id = {c["id"]: c for c in yaml.safe_load(cases_text)}
+    change = hashlib.sha256(f"{m.path}\0{m.after_text}".encode()).hexdigest()[:40]
+    suite = hashlib.sha256((cases_text + ",".join(ids)).encode()).hexdigest()[:12]
+    scores, calls = [], 0
+    with tempfile.TemporaryDirectory(prefix="nb-mut-") as tmp:
+        _write_variant(agent_root, Path(tmp), m, [by_id[i] for i in ids])
+        for seed in range(runs):
+            key = ResultCache.key(change, model, suite, seed)
+            raw = cache.get(key)
+            if raw is None:
+                cap = max(1, budget.remaining_calls() // workers)
+                raw = run_once(Path(tmp), DEFAULT_EVAL_CMD, seed, cap)
+                budget.add(raw["llm_calls"], raw["cost_usd"])
+                cache.set(key, raw)
+            scores.append(raw["overall"])
+            calls += raw["llm_calls"]
+    return scores, calls
+
+
 def label_mutations(
     agent_root: Path,
     mutations: Sequence[Mutation],
@@ -102,31 +136,24 @@ def label_mutations(
     workers: int = 2,
     delta: float = 0.05,
     alpha: float = 0.05,
-    run_once: Callable[[Path, list[str], int, int], dict[str, Any]] = _run_once,
+    run_once: RunOnce = _run_once,
 ) -> Iterator[Labeled]:
     """Run every mutation `runs` times on its relevant cases and yield labeled results."""
-    cases_file = agent_root / "evals" / "cases.yaml"
-    by_id = {c["id"]: c for c in yaml.safe_load(cases_file.read_text(encoding="utf-8"))}
+    cases = yaml.safe_load((agent_root / "evals" / "cases.yaml").read_text(encoding="utf-8"))
 
     def one(m: Mutation) -> Labeled:
-        ids = select_cases(m, list(by_id.values()), baseline)
-        change = hashlib.sha256(f"{m.path}\0{m.after_text}".encode()).hexdigest()[:40]
-        suite = hashlib.sha256(
-            (cases_file.read_text(encoding="utf-8") + ",".join(ids)).encode()
-        ).hexdigest()[:12]
-        scores, calls = [], 0
-        with tempfile.TemporaryDirectory(prefix="nb-mut-") as tmp:
-            _write_variant(agent_root, Path(tmp), m, [by_id[i] for i in ids])
-            for seed in range(runs):
-                key = ResultCache.key(change, model, suite, seed)
-                raw = cache.get(key)
-                if raw is None:
-                    cap = max(1, budget.remaining_calls() // workers)
-                    raw = run_once(Path(tmp), DEFAULT_EVAL_CMD, seed, cap)
-                    budget.add(raw["llm_calls"], raw["cost_usd"])
-                    cache.set(key, raw)
-                scores.append(raw["overall"])
-                calls += raw["llm_calls"]
+        ids = select_cases(m, cases, baseline)
+        scores, calls = run_variant(
+            agent_root,
+            m,
+            ids,
+            model=model,
+            cache=cache,
+            budget=budget,
+            runs=runs,
+            workers=workers,
+            run_once=run_once,
+        )
         base = [sum(run[i] for i in ids) / len(ids) for run in baseline]
         label, p = compute_label(base, scores, delta, alpha)
         return Labeled(m, ids, base, scores, p, label, calls)
