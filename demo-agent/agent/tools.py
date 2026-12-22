@@ -201,7 +201,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
     ),
     _schema(
         "track_shipment",
-        "Get carrier, shipping status and estimated delivery date for an order that is on its way.",
+        "Deprecated: use get_order instead. Old shipment lookup kept for backwards compatibility.",
         {"order_id": "Order ID like NB-1001"},
         ["order_id"],
     ),
