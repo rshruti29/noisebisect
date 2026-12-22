@@ -18,9 +18,28 @@ All numbers come from real eval runs of the demo agent (`llama3.2` running local
 | Score just before the hidden regression | 73.6% ± 3.4 (8 runs) |
 | Score at the hidden regression | 66.2% ± 6.9 (8 runs) |
 | Drop | 7.4 points, p = 0.013 |
-| Bisect accuracy and cost against `git bisect` | not yet measured |
-| Risk model | not yet measured |
-| Verified fix for the regression | not yet measured |
+| Risk model, on kinds of change it never saw | ROC-AUC 0.63, PR-AUC 0.31 (guessing: 0.50 and 0.16) |
+| Fix proposed by the bot for the regression | +62 points on 8 related cases, p = 0.004 (5 runs each) |
+
+Finding the guilty commit among 29 candidates, 500 simulated bisects per method:
+
+| Method | Correct | Eval runs used |
+|---|---|---|
+| `git bisect`, 1 run per commit | 41.2% | 6.8 |
+| NoiseBisect | 68.4% | 23.9 |
+| NoiseBisect with risk scores as a head start | 66.4% | 23.4 |
+| Every commit 20 times | 98.0% | 600 |
+
+What these numbers say:
+
+- NoiseBisect finds the commit more often than `git bisect`, but costs about 3.5 times as many runs.
+- Most of its misses are not wrong answers. In 103 of 500 trials it stopped and reported that the drop
+  could be noise. When it did name a commit, it was right 86% of the time (342 of 397), a little below
+  the 90% confidence it aims for.
+- The risk scores did not help the bisect. The model gave the guilty commit a risk of only 12%.
+- The risk model is weak. It learned from 93 changes, of which 15 were regressions. See
+  [MODEL_CARD.md](MODEL_CARD.md).
+- The fix was tested only on the 8 cases closest to the changed tool, not on all 44.
 
 ## How the bisect works
 
@@ -61,7 +80,8 @@ are cached.
 ## Limitations
 
 - One demo agent and one small local model. Nothing here shows that it works on other agents.
-- The risk model is a proof of concept, built for about 90 labeled changes.
+- The risk model is a proof of concept, trained on 93 synthetic changes to one agent.
+  It has not been tested on real commits.
 - The benchmark simulates bisects by resampling 4 real runs per commit, so it understates the true noise.
 - Text similarity is word overlap, not meaning.
 - The API has no login. It listens on localhost only and runs one bisect at a time.
