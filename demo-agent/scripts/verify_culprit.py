@@ -1,7 +1,7 @@
 """Measure whether the recorded culprit really lowers the score (real LLM runs, cached).
 
 Usage (from the repo root, after make_history.py):
-    python demo-agent/scripts/verify_culprit.py [--runs 8]
+    python demo-agent/scripts/verify_culprit.py [--runs 8] [--truth GROUND_TRUTH_hard.json path]
 
 Runs the eval suite on: first commit, culprit's parent, culprit, last commit.
 Prints mean ± std per commit, the drop at the culprit, a permutation-test p-value,
@@ -37,8 +37,9 @@ def case_rates(runs: list[RunResult]) -> dict[str, float]:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--runs", type=int, default=8)
+    parser.add_argument("--truth", type=Path, default=GROUND_TRUTH)
     args = parser.parse_args()
-    truth = json.loads(GROUND_TRUTH.read_text(encoding="utf-8"))
+    truth = json.loads(args.truth.read_text(encoding="utf-8"))
     repo = truth["history_repo"]
 
     # Cache outside the history repo: make_history.py deletes and rebuilds that folder.

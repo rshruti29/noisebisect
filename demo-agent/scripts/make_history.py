@@ -1,12 +1,12 @@
 """Build a 30-commit git history of the demo agent with ONE hidden regression.
 
 Usage (from the repo root):
-    python demo-agent/scripts/make_history.py [--out artifacts/demo-history]
+    python demo-agent/scripts/make_history.py [--scenario default|hard]
 
 The history lives in its own git repo (agent at its root). Author, email, dates and line
 endings are fixed, so every rebuild gives the same commit SHAs on any machine.
-The culprit is recorded in demo-agent/GROUND_TRUTH.json, outside the history repo,
-so nothing the bisect reads can see it.
+The culprit is recorded in demo-agent/GROUND_TRUTH.json (GROUND_TRUTH_hard.json for the
+hard scenario), outside the history repo, so nothing the bisect reads can see it.
 """
 
 import argparse
@@ -19,7 +19,6 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 DEMO_DIR = Path(__file__).resolve().parents[1]
-GROUND_TRUTH = DEMO_DIR / "GROUND_TRUTH.json"
 BASE_FILES = [
     "agent/__init__.py",
     "agent/config.yaml",
@@ -40,6 +39,12 @@ BASE_GITIGNORE = "__pycache__/\nartifacts/\n"
 START = datetime(2026, 11, 2, 9, 0, tzinfo=UTC)
 
 Edit = Callable[[Path], None]
+
+
+def ground_truth_path(scenario: str) -> Path:
+    return DEMO_DIR / (
+        "GROUND_TRUTH.json" if scenario == "default" else f"GROUND_TRUTH_{scenario}.json"
+    )
 
 
 def replace(path: str, old: str, new: str) -> Edit:
@@ -88,16 +93,38 @@ def rename_local_in_refund(repo: Path) -> None:
     f.write_text(text[:start] + body + text[end:], encoding="utf-8", newline="\n")
 
 
-# The hidden regression: track_shipment's description now reads like get_order's,
-# so the model can no longer tell "where is my package" from "what is my order".
-REGRESSION = replace(
-    "agent/tools.py",
-    '"Get carrier, shipping status and estimated delivery date for an order that is on its way.",',
-    '"Get details of one order: item, total price, status and delivery date. "\n'
-    '        "Use for questions about what was ordered, cost, or order status.",',
+OLD_TRACK_DESC = (
+    '"Get carrier, shipping status and estimated delivery date for an order that is on its way.",'
 )
+# The hidden regression, one per scenario. Same commit message and position in both.
+SCENARIOS: dict[str, tuple[Edit, str]] = {
+    # Wrong deprecation note: track_shipment now points the model at get_order, which has
+    # no carrier or delivery estimate, so shipping questions go to the wrong tool.
+    "default": (
+        replace(
+            "agent/tools.py",
+            OLD_TRACK_DESC,
+            '"Deprecated: use get_order instead. "\n'
+            '        "Old shipment lookup kept for backwards compatibility.",',
+        ),
+        "track_shipment description wrongly marked as deprecated in favour of get_order, "
+        "so the model stops using it for shipping questions.",
+    ),
+    # Subtle: track_shipment now reads like get_order, so the two are merely confusable.
+    "hard": (
+        replace(
+            "agent/tools.py",
+            OLD_TRACK_DESC,
+            '"Get details of one order: item, total price, status and delivery date. "\n'
+            '        "Use for questions about what was ordered, cost, or order status.",',
+        ),
+        "track_shipment description replaced with a near-copy of get_order's, "
+        "making the two tools confusable.",
+    ),
+}
+CULPRIT_MESSAGE = "docs: clarify track_shipment description"
 
-# (commit message, edit). Index 0 is the base commit; the culprit is the REGRESSION entry.
+# (commit message, edit). Index 0 is the base commit; the culprit's edit comes from SCENARIOS.
 HISTORY: list[tuple[str, Edit | None]] = [
     ("feat: initial Nimbus Store support agent", None),
     (
@@ -237,7 +264,7 @@ If calls fail, check that Ollama is running: `ollama ps`.
             '    """Compare values case- and whitespace-insensitively."""\n',
         ),
     ),
-    ("docs: clarify track_shipment description", REGRESSION),
+    (CULPRIT_MESSAGE, None),
     ("refactor: clearer local name in refund_order", rename_local_in_refund),
     (
         "chore: explain max_tokens in config",
@@ -300,7 +327,7 @@ __all__ = ["TOOL_SCHEMAS", "TOOLS", "call_tool"]
     ),
     ("chore: normalize line endings", append(".gitattributes", "* text=auto eol=lf\n")),
 ]
-CULPRIT_INDEX = next(i for i, (_, e) in enumerate(HISTORY) if e is REGRESSION)
+CULPRIT_INDEX = next(i for i, (m, _) in enumerate(HISTORY) if m == CULPRIT_MESSAGE)
 
 
 def git(repo: Path, *args: str, env: dict[str, str] | None = None) -> str:
@@ -309,8 +336,9 @@ def git(repo: Path, *args: str, env: dict[str, str] | None = None) -> str:
     return out.stdout.strip()
 
 
-def build(out: Path) -> list[str]:
+def build(out: Path, scenario: str = "default") -> list[str]:
     """Create the history repo at `out` (replacing it) and return the 30 commit SHAs."""
+    regression = SCENARIOS[scenario][0]
     if out.exists():
         for p in out.rglob("*"):
             p.chmod(0o700)  # git objects are read-only; Windows refuses to delete them otherwise
@@ -327,6 +355,8 @@ def build(out: Path) -> list[str]:
     git(out, "init", "-q")
     shas = []
     for i, (message, edit) in enumerate(HISTORY):
+        if i == CULPRIT_INDEX:
+            edit = regression
         if edit is not None:
             edit(out)
         when = (START + timedelta(hours=7 * i)).isoformat()
@@ -347,11 +377,16 @@ def build(out: Path) -> list[str]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--out", type=Path, default=Path("artifacts/demo-history"))
+    parser.add_argument("--scenario", choices=sorted(SCENARIOS), default="default")
+    parser.add_argument("--out", type=Path, help="default: artifacts/demo-history[-hard]")
     args = parser.parse_args()
-    shas = build(args.out)
+    hard = args.scenario == "hard"
+    out = args.out or Path("artifacts/demo-history-hard" if hard else "artifacts/demo-history")
+    truth_path = ground_truth_path(args.scenario)
+    shas = build(out, args.scenario)
     truth = {
-        "history_repo": args.out.as_posix(),
+        "scenario": args.scenario,
+        "history_repo": out.as_posix(),
         "n_commits": len(shas),
         "good_sha": shas[0],
         "bad_sha": shas[-1],
@@ -359,11 +394,10 @@ def main() -> None:
         "culprit_sha": shas[CULPRIT_INDEX],
         "culprit_message": HISTORY[CULPRIT_INDEX][0],
         "culprit_parent_sha": shas[CULPRIT_INDEX - 1],
-        "description": "track_shipment description replaced with a near-copy of get_order's, "
-        "making the two tools confusable.",
+        "description": SCENARIOS[args.scenario][1],
     }
-    GROUND_TRUTH.write_text(json.dumps(truth, indent=2) + "\n", encoding="utf-8", newline="\n")
-    print(f"built {len(shas)} commits in {args.out}; ground truth -> {GROUND_TRUTH}")
+    truth_path.write_text(json.dumps(truth, indent=2) + "\n", encoding="utf-8", newline="\n")
+    print(f"built {len(shas)} commits in {out}; ground truth -> {truth_path}")
 
 
 if __name__ == "__main__":

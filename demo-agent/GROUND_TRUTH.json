@@ -1,11 +1,12 @@
 {
+  "scenario": "default",
   "history_repo": "artifacts/demo-history",
   "n_commits": 30,
   "good_sha": "e85cd8d419cc5bb55554b510b4a6e3af389ed32e",
-  "bad_sha": "286beec37ba9dce4f20c2b3f6a5df59a7b963f8a",
+  "bad_sha": "6e483f1f02da85479cf03902097391e7ea5e9ac7",
   "culprit_index": 19,
-  "culprit_sha": "8f9d224129ce1678f4903287f100986689f7b9f3",
+  "culprit_sha": "e467dbdd1e299122634712212711abbebf1b24a1",
   "culprit_message": "docs: clarify track_shipment description",
   "culprit_parent_sha": "a7f0e6f5800284b915975d3aa9ecc80d7c7b309e",
-  "description": "track_shipment description replaced with a near-copy of get_order's, making the two tools confusable."
+  "description": "track_shipment description wrongly marked as deprecated in favour of get_order, so the model stops using it for shipping questions."
 }
