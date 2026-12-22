@@ -1,0 +1,8 @@
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!noisebisect
+!demo-agent
+!data
+**/__pycache__

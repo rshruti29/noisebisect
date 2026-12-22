@@ -264,13 +264,16 @@ def guard(
 
 
 @app.command()
-def serve(port: int = typer.Option(8000, help="Port on this computer.")) -> None:
-    """Start the API. It listens on localhost only, because it has no login."""
+def serve(
+    port: int = typer.Option(8000, help="Port on this computer."),
+    host: str = typer.Option("127.0.0.1", help="Keep the default: the API has no login."),
+) -> None:
+    """Start the API. It listens on localhost by default, because it has no login."""
     import uvicorn
 
     from noisebisect.api.app import create_app
 
-    uvicorn.run(create_app(), host="127.0.0.1", port=port)
+    uvicorn.run(create_app(), host=host, port=port)
 
 
 if __name__ == "__main__":
