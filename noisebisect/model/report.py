@@ -119,9 +119,13 @@ def train_and_report(
             chosen=chosen,
             real="Not yet measured."
             if real_metrics is None
-            else f"{real_metrics['n']:.0f} real changes, never used in training: ROC-AUC "
+            else f"{real_metrics['n']:.0f} real changes, "
+            f"{real_metrics['n'] * real_metrics['base_rate']:.0f} labeled as regressions, "
+            "never used in training: ROC-AUC "
             f"{real_metrics['roc_auc']:.2f}, PR-AUC {real_metrics['pr_auc']:.2f} "
-            f"(guessing: {real_metrics['base_rate']:.2f}).",
+            f"(guessing: 0.50 and {real_metrics['base_rate']:.2f}). The labels are manual "
+            "judgments, not eval results, and the commits were picked by hand. See "
+            "[data/real](data/real/README.md).",
         ),
         encoding="utf-8",
         newline="\n",
