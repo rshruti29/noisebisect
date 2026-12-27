@@ -36,6 +36,14 @@ export type BisectEvent = { seq: number } & (
   | { event: "closed"; data: Job }
 );
 
+/** A finished bisect saved by `noisebisect record`. */
+export type Recording = { job: Job; events: BisectEvent[] };
+
+/** Milliseconds to wait before showing an event in a replay. */
+export function replayDelay(event: BisectEvent["event"]): number {
+  return { run_completed: 550, noise_measured: 900, commit_testing: 1100, posterior_updated: 700 }[event as string] ?? 900;
+}
+
 export type View = {
   commits: Commit[];
   /** One value per commit. The first commit is known good, so it stays at 0. */

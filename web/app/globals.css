@@ -14,7 +14,8 @@ body {
   margin: 0;
   color: var(--text);
   background: radial-gradient(60rem 30rem at 80% -10rem, #7c3aed33, transparent) no-repeat, var(--bg);
-  font: 16px/1.55 system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
 }
 header, main { max-width: 68rem; margin: auto; padding: 1rem 1.25rem; }
 header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; }

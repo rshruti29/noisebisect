@@ -118,10 +118,11 @@ def bench(
     t = json.loads(Path(truth).read_text(encoding="utf-8"))
     commits = commit_range(t["history_repo"], t["good_sha"], t["bad_sha"])
     cache = _cache()
-    pools = [
-        [r.overall for r in run_eval(t["history_repo"], c.sha, runs, subdir="", cache=cache)]
-        for c in commits
-    ]
+
+    def scores(sha: str, n: int) -> list[float]:
+        return [r.overall for r in run_eval(t["history_repo"], sha, n, subdir="", cache=cache)]
+
+    pools = [scores(c.sha, runs) for c in commits]
     prior = None
     if MODEL_PATH.exists():
         risks = [commit_risk(t["history_repo"], c.sha) for c in commits[1:]]
@@ -135,8 +136,30 @@ def bench(
         "culprit": t["culprit_index"],
         "commit_means": [statistics.mean(p) for p in pools],
         "rows": [asdict(row) for row in rows],
+        # 8 runs on each side of the regression, the same number the noise check uses.
+        "noise_scores": {
+            "good": scores(t["culprit_parent_sha"], 8),
+            "culprit": scores(t["culprit_sha"], 8),
+        },
     }
     Path("artifacts/benchmarks.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+
+
+@app.command()
+def record(
+    job_id: str = typer.Argument(help="A finished bisect: the ?job= value on the live page."),
+    out: str = typer.Option("web/public/replay.json", help="File the website replays."),
+    db: str = typer.Option("artifacts/noisebisect.db", help="Database with the bisect."),
+) -> None:
+    """Save a finished bisect so the website can replay it without the API."""
+    store = Store(Path(db))
+    job = store.job(job_id)
+    if job is None or job["status"] != "done":
+        typer.echo("No finished bisect with that id.", err=True)
+        raise typer.Exit(1)
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    Path(out).write_text(json.dumps({"job": job, "events": store.events(job_id)}), encoding="utf-8")
+    typer.echo(f"Saved to {out}")
 
 
 app.add_typer(dataset_app, name="dataset")

@@ -3,23 +3,52 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { request, useApi, WS, type Review } from "../../lib/api";
-import { applyEvent, initialView, percent, type BisectEvent, type Job, type View } from "../../lib/bisect";
+import { applyEvent, initialView, percent, replayDelay, type BisectEvent, type Job, type Recording, type View } from "../../lib/bisect";
 
 function mean(xs: number[]): number {
   return xs.reduce((a, b) => a + b, 0) / xs.length;
 }
+
+const REPLAY = "replay"; // ?job=replay plays the saved recording and needs no API
 
 export default function BisectPage() {
   const [jobId, setJobId] = useState("");
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState("");
   const [budget, setBudget] = useState(120);
+  const [plays, setPlays] = useState(0);
   const reviews = useApi<Review[]>("/api/prs").data;
 
   useEffect(() => setJobId(new URLSearchParams(location.search).get("job") ?? ""), []);
 
   useEffect(() => {
-    if (!jobId) return;
+    if (jobId !== REPLAY) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false;
+    request<Recording>("/replay.json", undefined, "").then(
+      ({ job, events }) => {
+        if (stopped) return;
+        setView(initialView(job.commits));
+        const all: BisectEvent[] = [...events, { seq: events.length, event: "closed", data: job }];
+        const play = (i: number) => {
+          if (i === all.length) return;
+          timer = setTimeout(() => {
+            setView((v) => v && applyEvent(v, all[i]));
+            play(i + 1);
+          }, replayDelay(all[i].event));
+        };
+        play(0);
+      },
+      () => !stopped && setError("The recording could not be loaded."),
+    );
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [jobId, plays]);
+
+  useEffect(() => {
+    if (!jobId || jobId === REPLAY) return;
     let socket: WebSocket | undefined;
     let retry: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
@@ -54,6 +83,14 @@ export default function BisectPage() {
     };
   }, [jobId]);
 
+  function replay() {
+    setError("");
+    setView(null);
+    history.replaceState(null, "", `?job=${REPLAY}`);
+    setJobId(REPLAY);
+    setPlays((n) => n + 1);
+  }
+
   async function start(e: FormEvent) {
     e.preventDefault();
     setError("");
@@ -71,7 +108,8 @@ export default function BisectPage() {
     }
   }
 
-  const running = view !== null && view.job === null;
+  const replaying = jobId === REPLAY;
+  const running = !replaying && view !== null && view.job === null;
   const report = view?.job?.report;
   const culprit = report?.culprit != null ? view?.commits[report.culprit] : undefined;
   const reviewed = culprit && reviews?.some((r) => r.id === culprit.sha);
@@ -85,12 +123,22 @@ export default function BisectPage() {
           <input type="number" min={16} max={500} required value={budget} onChange={(e) => setBudget(e.target.valueAsNumber || 0)} />
         </label>
         <button disabled={running}>{running ? "Running…" : "Start"}</button>
+        <button type="button" className="chip" disabled={running} onClick={replay}>
+          {replaying ? "Play again" : "Watch a replay"}
+        </button>
       </form>
+      {replaying && (
+        <p className="muted">
+          Replay of a finished bisect, sped up. Every score is from a real eval run of the demo agent.
+        </p>
+      )}
       <p role="alert" className="error">{error || view?.job?.error}</p>
       {view && (
         <>
           <p role="status" className="card verdict">
             {!view.job && (view.testing === null ? "Measuring…" : `Testing ${view.commits[view.testing].sha.slice(0, 7)}…`)}
+            {/* hidden from screen readers, or they would read out every run */}
+            {!view.job && <span aria-hidden="true"> {view.runsUsed} eval runs so far</span>}
             {view.job?.status === "failed" && "The bisect failed."}
             {report?.status === "within_noise" && "Not a real regression: the drop is within noise."}
             {culprit && report && (

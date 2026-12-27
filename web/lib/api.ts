@@ -28,6 +28,8 @@ export type Benchmarks = {
   culprit: number;
   commit_means: number[];
   rows: { method: string; accuracy: number; mean_runs: number; trials: number }[];
+  /** Real repeated runs of the last good commit and of the culprit. Missing in older files. */
+  noise_scores?: { good: number[]; culprit: number[] };
 };
 
 export type Review = {
@@ -42,8 +44,8 @@ export type Review = {
   fix: { kind: string; snippet: string } | null;
 };
 
-export async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(API + path, init);
+export async function request<T>(path: string, init?: RequestInit, base = API): Promise<T> {
+  const res = await fetch(base + path, init);
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { detail?: unknown } | null;
     throw new Error(typeof body?.detail === "string" ? body.detail : `Request failed (${res.status})`);

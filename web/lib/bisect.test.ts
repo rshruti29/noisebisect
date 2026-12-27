@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { applyEvent, initialView, type BisectEvent } from "./bisect.ts";
+import { applyEvent, initialView, replayDelay, type BisectEvent, type Recording } from "./bisect.ts";
 
 const commits = ["aaaaaaaa", "bbbbbbbb", "cccccccc"].map((sha) => ({ sha, message: "m" }));
 
@@ -25,4 +26,14 @@ test("ignores events replayed after a reconnect", () => {
   const run: BisectEvent = { seq: 0, event: "run_completed", data: { commit: 0, score: 1, runs_used: 1 } };
   const once = applyEvent(initialView(commits), run);
   assert.equal(applyEvent(once, run), once);
+});
+
+test("the saved recording replays to its own result in about half a minute", () => {
+  const file = new URL("../public/replay.json", import.meta.url);
+  const { job, events } = JSON.parse(readFileSync(file, "utf8")) as Recording;
+  const view = events.reduce(applyEvent, initialView(job.commits));
+  assert.equal(view.runsUsed, job.report?.runs_used);
+  assert.equal(view.suspicion.indexOf(Math.max(...view.suspicion)), job.report?.culprit);
+  const seconds = events.reduce((sum, e) => sum + replayDelay(e.event), 0) / 1000;
+  assert.ok(seconds > 20 && seconds < 60, `${seconds} s`);
 });
