@@ -2,6 +2,10 @@
 
 Catch AI regressions before your users do.
 
+![The site replays a bisect of 30 commits and names the guilty one with 95% confidence](docs/demo.gif)
+
+*Replay of a finished bisect, sped up. Every score comes from a real eval run.*
+
 AI agents score differently every time you run their tests. A real drop in quality can hide in that
 noise, and one unlucky run sends `git bisect` to the wrong commit. NoiseBisect does three things:
 
@@ -64,12 +68,14 @@ cd web && npm ci && npm run dev                    # in a second terminal: site 
 ```
 
 The first live bisect can take hours on a small GPU, because every eval run is real. Finished runs
-are cached.
+are cached. To see a finished one right away, open http://localhost:3000/bisect?job=replay. The replay
+needs only the site, not Ollama or the API.
 
 | Command | What it does |
 |---|---|
 | `noisebisect noise` | Measure how much the score moves at one commit |
 | `noisebisect bisect --good SHA --bad SHA` | Find the guilty commit |
+| `noisebisect record JOB_ID` | Save a finished bisect for the site's replay |
 | `noisebisect review --commit SHA` | Explain a commit and look for a verified fix |
 | `noisebisect guard --base SHA` | Score the changes in a pull request |
 | `noisebisect dataset build`, then `train` | Label changes with real evals and train the risk model |
