@@ -1,5 +1,32 @@
-# Phase 1: data services only. `api` and `web` are added in Phases 10-11.
 services:
+  api:
+    build: .
+    environment:
+      OLLAMA_URL: ${DOCKER_OLLAMA_URL:-http://host.docker.internal:11434}
+      REDIS_URL: redis://redis:6379/0
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      BOT_MODEL: ${BOT_MODEL:-}
+      MAX_LLM_CALLS: ${MAX_LLM_CALLS:-20000}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: [artifacts:/app/artifacts]
+    depends_on:
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 5s
+      retries: 20
+
+  web:
+    build: web
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000"]
+      interval: 5s
+      retries: 20
+
   postgres:
     image: pgvector/pgvector:pg16
     environment:
@@ -31,5 +58,6 @@ services:
     volumes: [mlflowdata:/mlflow]
 
 volumes:
+  artifacts:
   pgdata:
   mlflowdata:

@@ -31,3 +31,16 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build # also type-checks
+
+  stack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --build --wait --wait-timeout 300
+      - name: Every page loads and the API has a model and the demo history
+        run: |
+          for page in "" bisect reviews model; do curl -fsS -o /dev/null "http://127.0.0.1:3000/$page"; done
+          curl -fsS http://127.0.0.1:8000/api/model/metrics | grep -q roc_auc
+          curl -fsS -X POST -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:8000/api/bisect/start | grep -q job_id
+      - if: failure()
+        run: docker compose ps -a && docker compose logs --tail 80

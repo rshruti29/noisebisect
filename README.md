@@ -51,7 +51,49 @@ What these numbers say:
 4. **Update.** Shift the probabilities, but trust each verdict only 90%, so one wrong verdict can be
    undone. Stop when one commit reaches 90%.
 
+## Architecture
+
+```mermaid
+flowchart TD
+    web["Website (Next.js, port 3000)"] -->|"REST and WebSocket"| api["API (FastAPI, port 8000)"]
+    cli["Command line"] --> risk
+    cli --> engine
+    cli --> bot
+    action["GitHub Action"] --> risk["Risk model"]
+    api --> risk
+    api --> engine["Bisect engine"]
+    api --> store[("SQLite: jobs and reviews")]
+    bot["Bot: explain, fix, verify"] --> risk
+    bot --> evals
+    engine --> evals["Eval runner"]
+    evals --> cache[("Result cache: disk, Redis")]
+    evals --> llm["Ollama"]
+    bot --> llm
+```
+
+## How it differs
+
+| Kind of tool | What it does | What NoiseBisect adds |
+|---|---|---|
+| `git bisect` | Trusts one pass or fail per commit | Measures the noise and repeats runs when unsure |
+| Eval tools in CI, such as promptfoo | Run your test cases and report the scores | Searches the history for the commit behind a drop |
+| AI code reviewers | Comment on a change after reading it | Recommends a fix only after real eval runs confirm it |
+
 ## Try it
+
+### With Docker
+
+You need Docker and [Ollama](https://ollama.com), and several GB of free disk space.
+
+```bash
+ollama pull llama3.2
+docker compose up --build    # site on http://localhost:3000
+```
+
+Ollama runs on your computer, not in a container. On Linux, start it with `OLLAMA_HOST=0.0.0.0` so
+that the containers can reach it, and block port 11434 from outside: Ollama has no login.
+
+### Without Docker
 
 You need Python 3.12, [uv](https://docs.astral.sh/uv/), Node 24 and [Ollama](https://ollama.com).
 
