@@ -6,9 +6,9 @@ import { Architecture, HowItWorks, Magnetic, NoiseChart } from "../components/la
 import { Timeline3D } from "../components/timeline3d";
 import { useApi, type Benchmarks, type ModelReport, type Review } from "../lib/api";
 import { percent } from "../lib/bisect";
+import { GITHUB } from "../lib/links";
 import "./landing.css";
 
-const GITHUB = "https://github.com/rshruti29/noisebisect";
 const HEADLINE = "Catch AI regressions before your users do.";
 const STACK = ["Python", "FastAPI", "WebSockets", "scikit-learn", "XGBoost", "LangGraph", "MLflow", "Ollama", "Redis", "SQLite", "Next.js", "React", "TypeScript", "GitHub Actions"];
 
@@ -66,7 +66,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="wrap">
+      <section id="how" className="wrap">
         <h2 className="reveal">Predict, bisect, fix</h2>
         <HowItWorks review={reviews?.find((r) => r.fix) ?? reviews?.[0]} />
       </section>
@@ -81,7 +81,7 @@ export default function Home() {
         </p>
       </section>
 
-      <section className="wrap">
+      <section id="technology" className="wrap">
         <h2 className="reveal">How the parts connect</h2>
         <div className="reveal"><Architecture /></div>
       </section>
@@ -91,16 +91,6 @@ export default function Home() {
           <ul key={String(copy)} aria-hidden={copy}>{STACK.map((s) => <li key={s}>{s}</li>)}</ul>
         ))}
       </section>
-
-      <footer className="wrap">
-        <span>NoiseBisect</span>
-        <nav aria-label="Footer">
-          <Link href="/bisect">Bisect</Link>
-          <Link href="/reviews">Reviews</Link>
-          <Link href="/model">Results</Link>
-          <a href={GITHUB}>GitHub</a>
-        </nav>
-      </footer>
     </div>
   );
 }

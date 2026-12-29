@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
-import Link from "next/link";
+import { Geist, Geist_Mono } from "next/font/google";
 import type { ReactNode } from "react";
+import { Footer } from "../components/footer";
+import { Navbar } from "../components/navbar";
 import "./globals.css";
 
-const geist = Geist({ subsets: ["latin"] });
+const sans = Geist({ subsets: ["latin"], variable: "--font-geist" });
+const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
 
 export const metadata: Metadata = {
   title: "NoiseBisect",
@@ -13,17 +15,12 @@ export const metadata: Metadata = {
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={geist.className}>
-      <body>
-        <header>
-          <Link href="/" className="brand">NoiseBisect</Link>
-          <nav aria-label="Main">
-            <Link href="/bisect">Bisect</Link>
-            <Link href="/reviews">Reviews</Link>
-            <Link href="/model">Results</Link>
-          </nav>
-        </header>
-        <main>{children}</main>
+    <html lang="en" className={`${sans.variable} ${mono.variable}`} data-scroll-behavior="smooth">
+      <body id="top">
+        <a href="#content" className="skip">Skip to content</a>
+        <Navbar />
+        <main id="content">{children}</main>
+        <Footer />
       </body>
     </html>
   );
