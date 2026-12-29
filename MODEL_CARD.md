@@ -17,7 +17,7 @@
 PR-AUC by guessing: 0.16. Saved model: `logistic`, chosen by ROC-AUC on unseen mutation types. Because the same scores were used for choosing, its number is slightly optimistic.
 
 ## Real changes
-Not yet measured.
+35 real changes, 6 labeled as regressions, never used in training: ROC-AUC 0.42, PR-AUC 0.44 (guessing: 0.50 and 0.17). The labels are manual judgments, not eval results, and the commits were picked by hand. See [data/real](data/real/README.md).
 
 ## Limitations
 - One agent, one small model. Nothing here shows it works on other agents.
