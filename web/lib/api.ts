@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 
-export const API = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+/** The public site has no Python API: pages read saved results and the chat runs in app/api/chat. */
+export const DEMO = process.env.NEXT_PUBLIC_DEMO === "1";
+export const API = DEMO ? "" : process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 export const WS = API.replace(/^http/, "ws");
 
 export type Metrics = {
@@ -58,8 +60,9 @@ export function useApi<T>(path: string): { data: T | null; error: string } {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
-    request<T>(path).then(setData, (e: Error) =>
-      setError(e instanceof TypeError ? "The API is not running. Start it with: noisebisect serve" : e.message),
+    const url = DEMO ? `/demo/${path.split("/").pop()}.json` : path;
+    request<T>(url).then(setData, (e: Error) =>
+      setError(DEMO ? "The saved results could not be loaded." : e instanceof TypeError ? "The API is not running. Start it with: noisebisect serve" : e.message),
     );
   }, [path]);
   return { data, error };

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { API, useApi, type Review } from "../../lib/api";
+import { API, DEMO, useApi, type Review } from "../../lib/api";
 import { percent } from "../../lib/bisect";
 
 function Chat({ reviewId }: { reviewId: string }) {
@@ -19,7 +19,11 @@ function Chat({ reviewId }: { reviewId: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: question, review_id: reviewId }),
       });
-      if (!res.ok || !res.body) throw new Error();
+      if (!res.ok || !res.body) {
+        const body = (await res.json().catch(() => null)) as { detail?: unknown } | null;
+        setAnswer(typeof body?.detail === "string" ? body.detail : `No answer (${res.status}).`);
+        return;
+      }
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
       let buffer = "";
       for (;;) {
@@ -34,7 +38,7 @@ function Chat({ reviewId }: { reviewId: string }) {
         }
       }
     } catch {
-      setAnswer("No answer. Check that the API is running.");
+      setAnswer(DEMO ? "No answer. Please try again later." : "No answer. Check that the API is running.");
     } finally {
       setBusy(false);
     }
@@ -47,6 +51,7 @@ function Chat({ reviewId }: { reviewId: string }) {
         <input aria-label="Question" required maxLength={4000} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Why is this risky?" />
         <button disabled={busy}>{busy ? "Thinking…" : "Ask"}</button>
       </div>
+      {DEMO && <p className="muted">Answers come from an AI model hosted by Groq and can be wrong. Do not enter private information.</p>}
       <p aria-live="polite" className="answer">{answer}</p>
     </form>
   );

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
-import { request, useApi, WS, type Review } from "../../lib/api";
+import { DEMO, request, useApi, WS, type Review } from "../../lib/api";
 import { applyEvent, initialView, percent, replayDelay, type BisectEvent, type Job, type Recording, type View } from "../../lib/bisect";
 
 function mean(xs: number[]): number {
@@ -19,7 +19,7 @@ export default function BisectPage() {
   const [plays, setPlays] = useState(0);
   const reviews = useApi<Review[]>("/api/prs").data;
 
-  useEffect(() => setJobId(new URLSearchParams(location.search).get("job") ?? ""), []);
+  useEffect(() => setJobId(DEMO ? REPLAY : new URLSearchParams(location.search).get("job") ?? ""), []);
 
   useEffect(() => {
     if (jobId !== REPLAY) return;
@@ -115,14 +115,14 @@ export default function BisectPage() {
   const reviewed = culprit && reviews?.some((r) => r.id === culprit.sha);
   return (
     <>
-      <h1>Live bisect</h1>
+      <h1>{DEMO ? "Bisect replay" : "Live bisect"}</h1>
       <form onSubmit={start} className="card row">
         <span>Demo agent, 30 commits, one hidden regression</span>
-        <label>
+        {!DEMO && <label>
           Most eval runs{" "}
           <input type="number" min={16} max={500} required value={budget} onChange={(e) => setBudget(e.target.valueAsNumber || 0)} />
-        </label>
-        <button disabled={running}>{running ? "Running…" : "Start"}</button>
+        </label>}
+        {!DEMO && <button disabled={running}>{running ? "Running…" : "Start"}</button>}
         <button type="button" className="chip" disabled={running} onClick={replay}>
           {replaying ? "Play again" : "Watch a replay"}
         </button>
@@ -130,6 +130,7 @@ export default function BisectPage() {
       {replaying && (
         <p className="muted">
           Replay of a finished bisect, sped up. Every score is from a real eval run of the demo agent.
+          {DEMO && <> To run a live bisect, <a href="https://github.com/rshruti29/noisebisect#try-it">install NoiseBisect</a> on your own computer.</>}
         </p>
       )}
       <p role="alert" className="error">{error || view?.job?.error}</p>

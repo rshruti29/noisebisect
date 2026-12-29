@@ -130,6 +130,19 @@ needs only the site, not Ollama or the API.
 
 `.github/workflows/noisebisect-guard.yml` posts the risk score as a comment on pull requests.
 
+### Put the site online
+
+The site can run without the API and Ollama. It then shows the saved results in `web/public/demo`,
+replays the bisect, and answers chat questions with a model hosted by [Groq](https://groq.com).
+Live bisects still need your own computer. No published number comes from the Groq model.
+
+On [Vercel](https://vercel.com), import the repository and set:
+
+- **Root Directory:** `web`
+- **Environment variable:** `GROQ_API_KEY`, a key from https://console.groq.com/keys. Without it, only the chat is off.
+
+All visitors share the limits of your Groq account. Each visitor gets about 10 questions a day.
+
 ## Limitations
 
 - One demo agent and one small local model. Nothing here shows that it works on other agents.

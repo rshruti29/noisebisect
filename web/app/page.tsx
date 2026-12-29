@@ -95,7 +95,7 @@ export default function Home() {
       <footer className="wrap">
         <span>NoiseBisect</span>
         <nav aria-label="Footer">
-          <Link href="/bisect">Live bisect</Link>
+          <Link href="/bisect">Bisect</Link>
           <Link href="/reviews">Reviews</Link>
           <Link href="/model">Results</Link>
           <a href={GITHUB}>GitHub</a>
