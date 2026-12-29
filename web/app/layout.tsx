@@ -18,7 +18,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <header>
           <Link href="/" className="brand">NoiseBisect</Link>
           <nav aria-label="Main">
-            <Link href="/bisect">Live bisect</Link>
+            <Link href="/bisect">Bisect</Link>
             <Link href="/reviews">Reviews</Link>
             <Link href="/model">Results</Link>
           </nav>

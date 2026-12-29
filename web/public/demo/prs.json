@@ -1,0 +1,39 @@
+[
+ {
+  "id": "e467dbdd1e299122634712212711abbebf1b24a1",
+  "path": "agent/tools.py",
+  "tool": "track_shipment",
+  "risk": 0.1243037300647127,
+  "reasons": [
+   "the wording changed a lot (96% different)"
+  ],
+  "explanation": "Changing the `track_shipment` tool to a deprecated version that only uses `get_order` could make it worse because it would require users to adapt to a new and potentially less accurate way of retrieving shipment information. Additionally, the significant change in wording from the risk model (96% different) could lead to misunderstandings or incorrect assumptions about the new tool's functionality.",
+  "broken_scores": [
+   0.25,
+   0.375,
+   0.125,
+   0.125,
+   0.125
+  ],
+  "trials": [
+   {
+    "kind": "rewrite",
+    "scores": [
+     0.875,
+     0.75,
+     0.875,
+     0.875,
+     0.75
+    ],
+    "gain": 0.625,
+    "p": 0.003968253968253968,
+    "verified": true
+   }
+  ],
+  "fix": {
+   "kind": "rewrite",
+   "snippet": "Tool: track_shipment Returns: Carrier, shipping status, and estimated delivery date for a specific order. Use when the customer provides an order ID and you need to confirm shipping details."
+  },
+  "markdown": "**Regression risk:** 12%\n\nChanging the `track_shipment` tool to a deprecated version that only uses `get_order` could make it worse because it would require users to adapt to a new and potentially less accurate way of retrieving shipment information. Additionally, the significant change in wording from the risk model (96% different) could lead to misunderstandings or incorrect assumptions about the new tool's functionality.\n\n- the wording changed a lot (96% different)\n**Suggested rewrite** (verified: +62 points on the related eval cases, p = 0.004, 5 runs each):\n\n> Tool: track_shipment Returns: Carrier, shipping status, and estimated delivery date for a specific order. Use when the customer provides an order ID and you need to confirm shipping details."
+ }
+]
