@@ -34,7 +34,7 @@ function Bench({ b }: { b: Benchmarks }) {
       <div className="panel wide">
         <div>
           <h3>Mean eval score per commit</h3>
-          <p className="muted">The orange dot is the commit with the hidden regression. The rest of the movement is noise or small changes.</p>
+          <p className="muted">The coral dot is the commit with the hidden regression. The rest of the movement is noise or small changes.</p>
         </div>
         <Plot
           title="Mean eval score of each commit"

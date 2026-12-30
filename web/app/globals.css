@@ -1,16 +1,19 @@
 @import "tailwindcss";
 @import "./site.css";
 
-/* Grey is noise. The one colour, signal, marks only the guilty commit. */
+/* A complementary pair. Blue: healthy commits and actions. Coral: the guilty commit and what it broke. */
 @theme {
-  --color-canvas: #131209;
-  --color-panel: #1f1f1f;
-  --color-raised: #272727;
-  --color-strong: #313131;
-  --color-bone: #f4f1e8;
-  --color-soft: #aeaa9b;
-  --color-signal: #ff6b3d;
-  --color-line: #f4f1e824;
+  --color-page: #f4f7ff;
+  --color-night: #0e1a45;
+  --color-panel: #ffffffb8;
+  --color-raised: #ffffff;
+  --color-tint: #2456e61f;
+  --color-ink: #10204d;
+  --color-soft: #2f3b66;
+  --color-blue: #2456e6;
+  --color-signal: #ff5a2c;
+  --color-signal-ink: #962405;
+  --color-line: #2456e62e;
   --font-sans: var(--font-manrope), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
@@ -37,22 +40,42 @@
 @utility caption-4 { font-size: 0.75rem; line-height: 1rem; font-weight: 500; }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   /* Space at both sides of every page. Content stops growing at 72rem. */
   --gut: max(1.5rem, calc((100vw - 72rem) / 2));
 }
 @media (min-width: 768px) { :root { --gut: max(2.5rem, calc((100vw - 72rem) / 2)); } }
 
 @layer base {
-  html { scroll-padding-top: 6rem; background: var(--color-canvas); }
-  body { @apply body-3; color: var(--color-bone); overflow-x: clip; -webkit-font-smoothing: antialiased; }
+  html { scroll-padding-top: 6rem; background: var(--color-page); }
+  body { @apply body-3; position: relative; color: var(--color-ink); overflow-x: clip; -webkit-font-smoothing: antialiased; }
   h1 { @apply heading-3 md:heading-2; }
   h2 { @apply heading-4 md:heading-3; }
   h3 { @apply title-2; }
   b, strong { font-weight: 600; }
   i { font-style: normal; }
   code, pre { font-family: var(--font-mono); font-size: 0.875rem; }
-  :focus-visible { outline: 2px solid var(--color-bone); outline-offset: 4px; border-radius: 4px; }
-  ::selection { background: var(--color-bone); color: var(--color-canvas); }
+  :focus-visible { outline: 2px solid var(--color-blue); outline-offset: 4px; border-radius: 4px; }
+  ::selection { background: var(--color-blue); color: #ffffff; }
   summary, button { cursor: pointer; }
+}
+
+/* One sky behind the whole page: dawn at the top, then cool and warm light in turn. No section has its own background. */
+body {
+  isolation: isolate;
+  /* Every glow ends inside the tile, so the tile repeats without a seam. */
+  background:
+    radial-gradient(64rem 40rem at 100% 38rem, #ffbd9c, transparent 90%) 0 0 / 100% 176rem,
+    radial-gradient(64rem 40rem at 0% 72rem, #a3c6ff, transparent 90%) 0 0 / 100% 176rem,
+    radial-gradient(64rem 40rem at 100% 106rem, #d5bcff, transparent 90%) 0 0 / 100% 176rem,
+    radial-gradient(64rem 40rem at 0% 138rem, #ffc7ad, transparent 90%) 0 0 / 100% 176rem,
+    var(--color-page);
+}
+body::before {
+  content: ""; position: absolute; inset: 0 0 auto; z-index: -1; height: 130vh; pointer-events: none;
+  background:
+    radial-gradient(52rem 32rem at 78% 60%, #ff9468, transparent 75%),
+    radial-gradient(60rem 40rem at 10% 35%, #7fb2ff, transparent 75%),
+    linear-gradient(#9cc4ff, #cfd6ff 45%, #ffdccb 80%);
+  mask-image: linear-gradient(#000 55%, transparent);
 }

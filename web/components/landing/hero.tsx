@@ -41,10 +41,10 @@ export function Hero() {
       <div className="hero-foot">
         <span>30 commits at their real average scores. The scatter and the search steps are illustrative.</span>
         {left > 1
-          ? <span className="py-2 text-bone">{left} commits under suspicion</span>
+          ? <span className="py-2 text-ink">{left} commits under suspicion</span>
           : (
             <span className="flex flex-wrap items-center gap-x-6">
-              <span className="text-signal"><code>{story.diff.sha}</code> is guilty</span>
+              <span className="text-signal-ink"><code>{story.diff.sha}</code> is guilty</span>
               <button type="button" className="replay-btn" onClick={() => setPlay(play + 1)}><ArrowClockwise aria-hidden size={16} />Search again</button>
             </span>
           )}

@@ -9,8 +9,10 @@ import saved from "../public/demo/benchmarks.json";
 const { commit_means: MEANS, culprit: GUILTY } = saved;
 const LOW = Math.min(...MEANS);
 const HIGH = Math.max(...MEANS);
-const BONE = [244, 241, 232];
-const SIGNAL = [255, 107, 61];
+type Rgb = [number, number, number];
+/** Healthy commits, the guilty one, and the later ones that inherit its damage. */
+const DAY: Record<"cold" | "hot" | "warm", Rgb> = { cold: [24, 66, 205], hot: [205, 32, 4], warm: [176, 58, 36] };
+const NIGHT: typeof DAY = { cold: [150, 187, 255], hot: [255, 107, 61], warm: [255, 190, 160] };
 
 /** Same scatter on every visit. `y` is bell shaped, so each commit is densest at its real average. */
 const DOTS = (() => {
@@ -27,7 +29,7 @@ const ease = (from: number, to: number, dt: number, speed: number) => from + (to
  * `search` narrows down to the guilty commit once, then the pointer makes nearby commits noisy again.
  * Without it the noise simply settles.
  */
-export function History({ search = false, play = 0, onLeft }: { search?: boolean; play?: number; onLeft?: (left: number) => void }) {
+export function History({ search = false, night = false, play = 0, onLeft }: { search?: boolean; night?: boolean; play?: number; onLeft?: (left: number) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const pointer = useRef(-1);
   const wake = useRef(() => {});
@@ -41,6 +43,7 @@ export function History({ search = false, play = 0, onLeft }: { search?: boolean
   useEffect(() => {
     const el = canvas.current!;
     const g = el.getContext("2d")!;
+    const paint = night ? NIGHT : DAY;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const bands = MEANS.map(() => ({ calm: 0, lit: 1 }));
     const edge = { lo: 0, hi: MEANS.length };
@@ -75,7 +78,8 @@ export function History({ search = false, play = 0, onLeft }: { search?: boolean
         if (Math.abs(b.calm - calm) > 0.004 || near > 0) busy = true;
 
         const guilty = i === GUILTY ? hot : 0;
-        g.fillStyle = `rgb(${BONE.map((c, n) => c + (SIGNAL[n] - c) * guilty)})`;
+        const end = i === GUILTY ? paint.hot : i > GUILTY ? paint.warm : paint.cold;
+        g.fillStyle = `rgb(${paint.cold.map((c, n) => c + (end[n] - c) * hot)})`;
         const lit = Math.max(b.lit, guilty);
         const y0 = height * (0.24 + 0.52 * ((HIGH - MEANS[i]) / (HIGH - LOW)));
         const spread = height * (0.05 + 0.11 * (1 - b.calm));
@@ -91,7 +95,7 @@ export function History({ search = false, play = 0, onLeft }: { search?: boolean
       });
 
       if (search && hot < 0.99 && left < MEANS.length) {
-        g.fillStyle = `rgb(${BONE})`;
+        g.fillStyle = `rgb(${paint.cold})`;
         g.globalAlpha = 0.6 * (1 - hot);
         for (const x of [edge.lo, edge.hi]) g.fillRect(Math.min(x * band, width - scale), 0, scale, height);
       }
@@ -123,7 +127,7 @@ export function History({ search = false, play = 0, onLeft }: { search?: boolean
       size.disconnect();
       sight.disconnect();
     };
-  }, [search, play, onLeft]);
+  }, [search, night, play, onLeft]);
 
   function point(e: React.PointerEvent<HTMLCanvasElement>) {
     const box = e.currentTarget.getBoundingClientRect();

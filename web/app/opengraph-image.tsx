@@ -12,11 +12,11 @@ const HIGH = Math.max(...saved.commit_means);
 export default function Image() {
   return new ImageResponse(
     (
-      <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: "100%", height: "100%", padding: 64, background: "#131209", color: "#f4f1e8" }}>
+      <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: "100%", height: "100%", padding: 64, background: "linear-gradient(160deg, #8fbcff, #d9e2ff 45%, #ffc3a6)", color: "#10204d" }}>
         <div style={{ display: "flex", fontSize: 60, lineHeight: 1.1, width: 800 }}>Find the commit that made your AI worse</div>
         <div style={{ display: "flex", height: 240 }}>
           {saved.commit_means.map((m, i) => (
-            <div key={i} style={{ width: 26, height: 8, marginRight: 9, marginTop: 200 * ((HIGH - m) / (HIGH - LOW)), background: i === saved.culprit ? "#ff6b3d" : "#aeaa9b" }} />
+            <div key={i} style={{ width: 26, height: 8, marginRight: 9, marginTop: 200 * ((HIGH - m) / (HIGH - LOW)), background: i === saved.culprit ? "#de340e" : i > saved.culprit ? "#d65c3c" : "#2456e6" }} />
           ))}
         </div>
         <div style={{ display: "flex", fontSize: 30 }}>NoiseBisect</div>

@@ -69,9 +69,9 @@ export function Navbar() {
               {NAV.map((n) => (
                 <Link
                   key={n.href} href={n.href} aria-current={mark(n.href)} onPointerEnter={() => setHovered(n.href)}
-                  className={cn("title-4 relative rounded-lg px-3 py-2 transition-colors", lit === n.href ? "text-bone" : "text-soft")}
+                  className={cn("title-4 relative rounded-lg px-3 py-2 transition-colors", lit === n.href ? "text-ink" : "text-soft")}
                 >
-                  {lit === n.href && <motion.span layoutId="nav-pill" transition={{ duration: 0.5, ease }} className="absolute inset-0 rounded-lg bg-strong" />}
+                  {lit === n.href && <motion.span layoutId="nav-pill" transition={{ duration: 0.5, ease }} className="absolute inset-0 rounded-lg bg-tint" />}
                   <span className="relative">{n.label}</span>
                 </Link>
               ))}
@@ -88,7 +88,7 @@ export function Navbar() {
           <ul className="grid gap-2">
             {NAV.map((n, i) => (
               <li key={n.href} style={{ animationDelay: `${i * 60}ms` }}>
-                <Link href={n.href} aria-current={mark(n.href)} onClick={() => setOpen(false)} className={cn("heading-4 block py-2", mark(n.href) ? "text-bone" : "text-soft")}>
+                <Link href={n.href} aria-current={mark(n.href)} onClick={() => setOpen(false)} className={cn("heading-4 block py-2", mark(n.href) ? "text-ink" : "text-soft")}>
                   {n.label}
                 </Link>
               </li>

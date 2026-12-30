@@ -30,7 +30,7 @@ export function Protection() {
       <div className="duo">
         <motion.ul {...onView} variants={stagger} className="perks">
           {PERKS.map(({ icon: Icon, title, text }) => (
-            <motion.li key={title} variants={rise}><Icon aria-hidden size={24} className="text-bone" /><div><b>{title}</b>{text}</div></motion.li>
+            <motion.li key={title} variants={rise}><Icon aria-hidden size={24} className="text-ink" /><div><b>{title}</b>{text}</div></motion.li>
           ))}
         </motion.ul>
         <motion.article {...onView} variants={rise} className="panel comment">

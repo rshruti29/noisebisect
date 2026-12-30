@@ -40,13 +40,13 @@ function To({ href, label }: { href: string; label: string }) {
 /** Ends every page the way the hero ends: the noise settles and one commit stands out. */
 export function Footer() {
   return (
-    <footer className="foot-links pt-12">
-      <div className="grid h-48"><History /></div>
+    <footer className="foot-links night">
+      <div className="grid h-48"><History night /></div>
       <div className="grid gap-12 px-(--gut) py-16 lg:grid-cols-[5fr_7fr] lg:gap-16">
         <div className="grid content-start justify-items-start gap-4">
           <Logo />
           <p className="body-3 max-w-sm text-soft">
-            Thirty commits, one hidden regression. The dots are noise. The coloured commit is where the score really fell.
+            Thirty commits, one hidden regression. Blue commits are healthy. The coral one is where the score really fell.
           </p>
         </div>
         <div className="grid grid-cols-2 gap-10 sm:grid-cols-3">
