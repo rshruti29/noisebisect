@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import { Columns } from "../../components/landing/stages";
+import { Page } from "../../components/page";
+import { Loading, Skeleton } from "../../components/ui/skeleton";
 import { DEMO, request, useApi, WS, type Review } from "../../lib/api";
 import { applyEvent, initialView, percent, replayDelay, type BisectEvent, type Job, type Recording, type View } from "../../lib/bisect";
 
@@ -114,56 +117,60 @@ export default function BisectPage() {
   const culprit = report?.culprit != null ? view?.commits[report.culprit] : undefined;
   const reviewed = culprit && reviews?.some((r) => r.id === culprit.sha);
   return (
-    <>
-      <h1>{DEMO ? "Bisect replay" : "Live bisect"}</h1>
-      <form onSubmit={start} className="card row">
-        <span>Demo agent, 30 commits, one hidden regression</span>
-        {!DEMO && <label>
-          Most eval runs{" "}
-          <input type="number" min={16} max={500} required value={budget} onChange={(e) => setBudget(e.target.valueAsNumber || 0)} />
-        </label>}
-        {!DEMO && <button disabled={running}>{running ? "Running…" : "Start"}</button>}
-        <button type="button" className="chip" disabled={running} onClick={replay}>
-          {replaying ? "Play again" : "Watch a replay"}
-        </button>
-      </form>
-      {replaying && (
-        <p className="muted">
-          Replay of a finished bisect, sped up. Every score is from a real eval run of the demo agent.
-          {DEMO && <> To run a live bisect, <a href="https://github.com/rshruti29/noisebisect#try-it">install NoiseBisect</a> on your own computer.</>}
-        </p>
-      )}
-      <p role="alert" className="error">{error || view?.job?.error}</p>
-      {view && (
-        <>
-          <p role="status" className="card verdict">
-            {!view.job && (view.testing === null ? "Measuring…" : `Testing ${view.commits[view.testing].sha.slice(0, 7)}…`)}
-            {/* hidden from screen readers, or they would read out every run */}
-            {!view.job && <span aria-hidden="true"> {view.runsUsed} eval runs so far</span>}
-            {view.job?.status === "failed" && "The bisect failed."}
-            {report?.status === "within_noise" && "Not a real regression: the drop is within noise."}
-            {culprit && report && (
-              <>
-                {report.status === "culprit_found" ? "Culprit: " : "Budget spent. Best guess: "}
-                <code>{culprit.sha.slice(0, 7)}</code> {culprit.message} ({percent(report.confidence)} confident)
-                {reviewed && <> · <Link href={`/reviews?id=${culprit.sha}`}>See why, and the fix</Link></>}
-              </>
-            )}
+    <Page>
+      <section className="chapter">
+        <div className="head">
+          <h1>{DEMO ? "Bisect replay" : "Live bisect"}</h1>
+          <p className="lead">Demo agent, 30 commits, one hidden regression. A taller column means a more likely culprit.</p>
+        </div>
+        <form onSubmit={start} className="controls">
+          {!DEMO && <label>
+            Most eval runs{" "}
+            <input type="number" min={16} max={500} required value={budget} onChange={(e) => setBudget(e.target.valueAsNumber || 0)} />
+          </label>}
+          {!DEMO && <button className="btn btn-peach" disabled={running}>{running ? "Running…" : "Start"}</button>}
+          <button type="button" className={DEMO ? "btn btn-peach" : "btn btn-line"} disabled={running} onClick={replay}>
+            {replaying ? "Play again" : "Watch a replay"}
+          </button>
+        </form>
+        {replaying && (
+          <p className="muted">
+            Replay of a finished bisect, sped up. Every score is from a real eval run of the demo agent.
+            {DEMO && <> To run a live bisect, <a href="https://github.com/rshruti29/noisebisect#try-it">install NoiseBisect</a> on your own computer.</>}
           </p>
-          <section className="card">
-            <h2>Suspicion per commit</h2>
-            <p className="muted">Taller means more likely to be the culprit. Oldest commit on the left.</p>
-            <ol className="timeline">
-              {view.commits.map((c, i) => (
-                <li
-                  key={c.sha}
-                  className={i === report?.culprit ? "culprit" : i === view.testing ? "testing" : ""}
-                  title={`${c.sha.slice(0, 7)} ${c.message}: ${percent(view.suspicion[i], 1)} suspicion, ${view.scores[i].length} runs`}
-                >
-                  <i style={{ height: `${Math.max(view.suspicion[i] * 100, 1)}%` }} />
-                </li>
-              ))}
-            </ol>
+        )}
+        <p role="alert" className="error">{error || view?.job?.error}</p>
+        {jobId && !view && !error && (
+          <Loading label="Loading the bisect" className="mt-8 grid gap-6">
+            <Skeleton className="h-6 w-2/3" /><Skeleton className="h-[36vh] w-full" /><Skeleton className="h-16 w-1/2" />
+          </Loading>
+        )}
+        {view && (
+          <div className="panel replay">
+            <p role="status" className={culprit ? "bisect-now done" : "bisect-now"}>
+              {!view.job && (view.testing === null ? "Measuring…" : <>Testing <code>{view.commits[view.testing].sha.slice(0, 7)}</code>…</>)}
+              {view.job?.status === "failed" && "The bisect failed."}
+              {report?.status === "within_noise" && "Not a real regression: the drop is within noise."}
+              {culprit && report && (
+                <>
+                  {report.status === "culprit_found" ? "Culprit: " : "Budget spent. Best guess: "}
+                  <code>{culprit.sha.slice(0, 7)}</code> {culprit.message} ({percent(report.confidence)} confident)
+                  {reviewed && <> · <Link href={`/reviews?id=${culprit.sha}`}>See why, and the fix</Link></>}
+                </>
+              )}
+            </p>
+            <Columns view={view} />
+            <div className="readout"><dl>
+              <div><dt>eval runs used</dt><dd className="num">{view.runsUsed}</dd></div>
+              <div>
+                <dt>score of the good commit, with its noise</dt>
+                <dd className="num">{view.noise ? `${percent(view.noise.good_mean)} ± ${(view.noise.good_std * 100).toFixed(1)}` : "—"}</dd>
+              </div>
+              <div>
+                <dt>drop{view.noise && `, 95% interval ${(view.noise.drop_ci[0] * 100).toFixed(1)} to ${(view.noise.drop_ci[1] * 100).toFixed(1)}`}</dt>
+                <dd className="num">{view.noise ? `${(view.noise.drop * 100).toFixed(1)} points` : "—"}</dd>
+              </div>
+            </dl></div>
             <details>
               <summary>Show values</summary>
               <table>
@@ -180,26 +187,15 @@ export default function BisectPage() {
                 </tbody>
               </table>
             </details>
-          </section>
-          <section className="tiles">
-            <div className="card"><strong>{view.runsUsed}</strong><span>eval runs used</span></div>
-            <div className="card">
-              <strong>{view.noise ? `${percent(view.noise.good_mean)} ± ${(view.noise.good_std * 100).toFixed(1)}` : "—"}</strong>
-              <span>score of the good commit, with its noise</span>
-            </div>
-            <div className="card">
-              <strong>{view.noise ? `${(view.noise.drop * 100).toFixed(1)} points` : "—"}</strong>
-              <span>
-                drop{view.noise && `, 95% interval ${(view.noise.drop_ci[0] * 100).toFixed(1)} to ${(view.noise.drop_ci[1] * 100).toFixed(1)}`}
-              </span>
-            </div>
-          </section>
-          <section className="card">
-            <h2>Log</h2>
-            <ol className="log">{view.log.map((line, i) => <li key={i}>{line}</li>)}</ol>
-          </section>
-        </>
+          </div>
+        )}
+      </section>
+      {view && view.log.length > 0 && (
+        <section className="chapter pt-0!">
+          <h2>Log</h2>
+          <ol className="log">{view.log.map((line, i) => <li key={i}>{line}</li>)}</ol>
+        </section>
       )}
-    </>
+    </Page>
   );
 }
