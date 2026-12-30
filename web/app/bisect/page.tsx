@@ -118,18 +118,18 @@ export default function BisectPage() {
   const reviewed = culprit && reviews?.some((r) => r.id === culprit.sha);
   return (
     <Page>
-      <section className="chapter night">
-        <div className="page-head">
+      <section className="chapter">
+        <div className="head">
           <h1>{DEMO ? "Bisect replay" : "Live bisect"}</h1>
-          <p>Demo agent, 30 commits, one hidden regression. A taller column means a more likely culprit.</p>
+          <p className="lead">Demo agent, 30 commits, one hidden regression. A taller column means a more likely culprit.</p>
         </div>
         <form onSubmit={start} className="controls">
           {!DEMO && <label>
             Most eval runs{" "}
             <input type="number" min={16} max={500} required value={budget} onChange={(e) => setBudget(e.target.valueAsNumber || 0)} />
           </label>}
-          {!DEMO && <button className="btn btn-cyan" disabled={running}>{running ? "Running…" : "Start"}</button>}
-          <button type="button" className={DEMO ? "btn btn-cyan" : "btn btn-line bg-transparent"} disabled={running} onClick={replay}>
+          {!DEMO && <button className="btn btn-peach" disabled={running}>{running ? "Running…" : "Start"}</button>}
+          <button type="button" className={DEMO ? "btn btn-peach" : "btn btn-line"} disabled={running} onClick={replay}>
             {replaying ? "Play again" : "Watch a replay"}
           </button>
         </form>
@@ -142,11 +142,11 @@ export default function BisectPage() {
         <p role="alert" className="error">{error || view?.job?.error}</p>
         {jobId && !view && !error && (
           <Loading label="Loading the bisect" className="mt-8 grid gap-6">
-            <Skeleton className="h-8 w-2/3" /><Skeleton className="h-[46vh] w-full" /><Skeleton className="h-16 w-1/2" />
+            <Skeleton className="h-6 w-2/3" /><Skeleton className="h-[36vh] w-full" /><Skeleton className="h-16 w-1/2" />
           </Loading>
         )}
         {view && (
-          <>
+          <div className="panel replay">
             <p role="status" className={culprit ? "bisect-now done" : "bisect-now"}>
               {!view.job && (view.testing === null ? "Measuring…" : <>Testing <code>{view.commits[view.testing].sha.slice(0, 7)}</code>…</>)}
               {view.job?.status === "failed" && "The bisect failed."}
@@ -161,14 +161,14 @@ export default function BisectPage() {
             </p>
             <Columns view={view} />
             <div className="readout"><dl>
-              <div><dt>eval runs used</dt><dd>{view.runsUsed}</dd></div>
+              <div><dt>eval runs used</dt><dd className="num">{view.runsUsed}</dd></div>
               <div>
                 <dt>score of the good commit, with its noise</dt>
-                <dd>{view.noise ? `${percent(view.noise.good_mean)} ± ${(view.noise.good_std * 100).toFixed(1)}` : "—"}</dd>
+                <dd className="num">{view.noise ? `${percent(view.noise.good_mean)} ± ${(view.noise.good_std * 100).toFixed(1)}` : "—"}</dd>
               </div>
               <div>
                 <dt>drop{view.noise && `, 95% interval ${(view.noise.drop_ci[0] * 100).toFixed(1)} to ${(view.noise.drop_ci[1] * 100).toFixed(1)}`}</dt>
-                <dd>{view.noise ? `${(view.noise.drop * 100).toFixed(1)} points` : "—"}</dd>
+                <dd className="num">{view.noise ? `${(view.noise.drop * 100).toFixed(1)} points` : "—"}</dd>
               </div>
             </dl></div>
             <details>
@@ -187,11 +187,11 @@ export default function BisectPage() {
                 </tbody>
               </table>
             </details>
-          </>
+          </div>
         )}
       </section>
       {view && view.log.length > 0 && (
-        <section className="chapter mint">
+        <section className="chapter pt-0!">
           <h2>Log</h2>
           <ol className="log">{view.log.map((line, i) => <li key={i}>{line}</li>)}</ol>
         </section>

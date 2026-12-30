@@ -4,7 +4,7 @@ import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import { useEffect } from "react";
 
-/** Smooth wheel scrolling while the landing page is open. Off for reduced motion. */
+/** Smooth wheel scrolling on every page. Off for reduced motion. */
 export function SmoothScroll() {
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;

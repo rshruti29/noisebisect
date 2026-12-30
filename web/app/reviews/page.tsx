@@ -63,15 +63,15 @@ function Chat({ reviewId }: { reviewId: string }) {
 function Summary({ review: r }: { review: Review }) {
   return (
     <div className="summary">
-      <div>
+      <div className="panel">
         <h2>{r.tool || r.path}</h2>
         <p className="muted"><code>{r.id.slice(0, 7)}</code> · {r.path}</p>
         <p>{r.explanation}</p>
       </div>
-      <div className="verdict-glass">
-        <strong>{r.risk === null ? "—" : percent(r.risk)}</strong>
+      <div className="panel risk">
+        <strong className="num">{r.risk === null ? "—" : percent(r.risk)}</strong>
         <div>
-          <div className="meter" aria-hidden="true"><i style={{ width: percent(r.risk ?? 0) }} /></div>
+          <div className="meter mb-4" aria-hidden="true"><i style={{ width: percent(r.risk ?? 0) }} /></div>
           <p>regression risk{r.risk === null && ", not yet measured"}</p>
           {r.reasons.length > 0 && <ul>{r.reasons.map((x) => <li key={x}>{x}</li>)}</ul>}
         </div>
@@ -84,13 +84,13 @@ function Fix({ review: r }: { review: Review }) {
   const proof = r.trials.find((t) => t.verified);
   const rewrite = r.fix?.kind === "rewrite";
   return (
-    <section className={r.trials.length > 0 ? "chapter fix" : "chapter fix alone"}>
+    <section className={r.trials.length > 0 ? "chapter fix pt-0!" : "chapter fix alone pt-0!"}>
       <div className="fix-text">
         <h2>{r.fix ? (rewrite ? "Verified fix: new wording" : "Verified fix: restore the old text") : "No verified fix found"}</h2>
         {r.fix && <p className="mended">{r.fix.snippet}</p>}
       </div>
       {r.trials.length > 0 && (
-        <div className="fix-proof">
+        <div className="panel fix-proof">
           {proof && r.broken_scores.length > 0 && (
             <div className="fix-pair">
               <Runs name="before the fix" scores={r.broken_scores} tone="broken" />
@@ -124,16 +124,16 @@ export default function Reviews() {
   const current = data?.find((r) => r.id === picked) ?? data?.[0];
   return (
     <Page>
-      <section className="chapter violet">
-        <h1>Commit reviews</h1>
-        {error && <p role="alert" className="error mt-8!">{error}</p>}
+      <section className="chapter">
+        <h1 className="head">Commit reviews</h1>
+        {error && <p role="alert" className="error">{error}</p>}
         {!data && !error && (
           <Loading label="Loading reviews" className="summary">
-            <div className="grid gap-4"><Skeleton className="h-14 w-3/4" /><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-4/5" /></div>
+            <div className="grid gap-4"><Skeleton className="h-9 w-1/2" /><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-4/5" /></div>
             <Skeleton className="h-48 w-full" />
           </Loading>
         )}
-        {data?.length === 0 && <p className="mt-8!">No reviews yet. Make one with <code>noisebisect review --commit SHA</code>.</p>}
+        {data?.length === 0 && <p className="note">No reviews yet. Make one with <code>noisebisect review --commit SHA</code>.</p>}
         {data && data.length > 1 && (
           <div className="picks">
             {data.map((r) => (
@@ -146,7 +146,7 @@ export default function Reviews() {
         {current && <Summary review={current} />}
       </section>
       {current && <Fix key={`fix-${current.id}`} review={current} />}
-      {current && <section className="chapter teal"><Chat key={current.id} reviewId={current.id} /></section>}
+      {current && <section className="chapter pt-0!"><Chat key={current.id} reviewId={current.id} /></section>}
     </Page>
   );
 }

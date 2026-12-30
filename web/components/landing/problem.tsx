@@ -19,7 +19,7 @@ function Field({ scores: { good, culprit } }: { scores: Scores }) {
   const label = (name: string, xs: number[]) => `${name}: ${xs.map((s) => percent(s, 1)).join(", ")}.`;
   return (
     <>
-      <div className="field" role="img" aria-label={`${label("Last good commit", good)} ${label("Guilty commit", culprit)}`}>
+      <div className="panel field reveal" role="img" aria-label={`${label("Last good commit", good)} ${label("Guilty commit", culprit)}`}>
         <div className="field-band" style={{ bottom: up(mean - std), height: `${((2 * std) / (high - low)) * 100}%` }}>
           <span>Normal noise, ±{(std * 100).toFixed(1)} points</span>
         </div>
@@ -42,7 +42,7 @@ function Field({ scores: { good, culprit } }: { scores: Scores }) {
         ))}
       </div>
       <motion.div {...onView} variants={rise} className="problem-punch">
-        <strong>{lucky} of {culprit.length}</strong>
+        <strong className="num">{lucky} of {culprit.length}</strong>
         <p>
           runs of the guilty commit (ringed) beat the good commit&apos;s average. Plain <code>git bisect</code> trusts one
           run per commit. Land on one of those, and it clears the guilty commit and blames another.
@@ -54,10 +54,10 @@ function Field({ scores: { good, culprit } }: { scores: Scores }) {
 
 export function Problem({ bench, error }: { bench: Benchmarks | null; error: string }) {
   return (
-    <section className="chapter problem">
-      <motion.div {...onView} variants={stagger} className="problem-head">
+    <section className="chapter">
+      <motion.div {...onView} variants={stagger} className="head">
         <motion.h2 variants={rise}>AI quality can regress without throwing an error.</motion.h2>
-        <motion.p variants={rise}>
+        <motion.p variants={rise} className="lead">
           Prompts, tools and models change every week. A worse answer still looks like success, and the score moves by
           itself. Here is one agent, same tests, run again and again.
         </motion.p>
@@ -67,7 +67,7 @@ export function Problem({ bench, error }: { bench: Benchmarks | null; error: str
         : error || bench
           ? <p className="note">{error || "Not yet measured. Run: noisebisect bench"}</p>
           : (
-            <Loading label="Loading eval scores" className="field-loading">
+            <Loading label="Loading eval scores" className="panel field-loading">
               {Array.from({ length: 12 }, (_, i) => <Skeleton key={i} className="size-6 rounded-full" />)}
             </Loading>
           )}

@@ -2,10 +2,10 @@
 
 import { MotionConfig } from "framer-motion";
 import type { ReactNode } from "react";
-import "../app/landing.css";
-import "../app/pages.css";
+import "../app/site.css";
+import { SmoothScroll } from "./smooth-scroll";
 
-/** Gives an app page the chapter look of the landing page. */
+/** Every page: the shared look, smooth scrolling and reduced-motion support. */
 export function Page({ children }: { children: ReactNode }) {
-  return <MotionConfig reducedMotion="user"><div className="landing page">{children}</div></MotionConfig>;
+  return <MotionConfig reducedMotion="user"><SmoothScroll /><div className="site">{children}</div></MotionConfig>;
 }

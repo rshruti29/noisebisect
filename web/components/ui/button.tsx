@@ -8,7 +8,7 @@ const styles = cva(
   {
     variants: {
       variant: {
-        primary: "border-transparent bg-violet text-white hover:bg-violet-deep hover:shadow-[0_0_2rem_#8b5cf659]",
+        primary: "border-transparent bg-peach text-gunmetal-deep hover:bg-[#ffdcb9]",
         glass: "border-line bg-mint/5 text-ink hover:border-mint/40 hover:bg-mint/10",
       },
       size: { md: "h-10 px-4 text-sm", lg: "h-12 px-6 text-base", icon: "size-11 p-0" },

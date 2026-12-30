@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Benchmarks, ModelReport } from "../../lib/api";
 import { percent } from "../../lib/bisect";
 import { GITHUB } from "../../lib/links";
@@ -27,9 +27,9 @@ export function Protection() {
         </motion.ul>
       </motion.div>
       <div className="protect-right">
-        <motion.article {...onView} variants={rise} className="comment">
+        <motion.article {...onView} variants={rise} className="panel comment">
           <header><GitHubMark /><b>{guard.author}</b> commented on pull request 2</header>
-          <p className="comment-risk"><strong>{guard.highest}</strong> highest regression risk</p>
+          <p className="comment-risk"><strong className="num">{guard.highest}</strong> highest regression risk</p>
           <ul>
             {guard.files.map((f) => (
               <li key={f.path}><code>{f.path}</code><b>{f.risk}</b><span>{f.why}</span></li>
@@ -66,24 +66,25 @@ export function Evidence({ bench, model, benchError, modelError }: EvidenceProps
     { name: "Feature importance", value: "—", hint: "Not yet measured" },
   ];
   return (
-    <section className="chapter evidence">
-      <motion.h2 {...onView} variants={rise}>Built on measurable evidence, not assumptions.</motion.h2>
-      <div className="duel">
+    <section className="chapter">
+      <motion.h2 {...onView} variants={rise} className="head">Built on measurable evidence, not assumptions.</motion.h2>
+      <div className="proof reveal">
+      <div className="panel duel">
         {[{ r: ours, who: "NoiseBisect finds the guilty commit" }, { r: git, who: "git bisect finds it" }].map(({ r, who }, i) => (
-          <motion.div key={who} {...onView} variants={rise} className={i ? "loser" : "winner"}>
-            <Value ready={!!bench || !!benchError} className="h-40 w-72 max-w-full">
-              <strong style={{ "--share": r?.accuracy ?? 0.4 } as CSSProperties}>{r ? percent(r.accuracy) : "—"}</strong>
+          <div key={who} className={i ? "" : "winner"}>
+            <Value ready={!!bench || !!benchError} className="h-9 w-20">
+              <strong className="num">{r ? percent(r.accuracy) : "—"}</strong>
             </Value>
             <span>{who}</span>
-          </motion.div>
+          </div>
         ))}
       </div>
-      {benchError && <p className="note">{benchError}</p>}
+      {!bench && (benchError ? <p className="note">{benchError}</p> : <Skeleton className="h-56 w-full rounded-2xl" />)}
       {bench && (
-        <div className="cost">
+        <div className="panel cost">
           <h3>What it costs, in eval runs</h3>
           {[{ r: git, name: "git bisect" }, { r: ours, name: "NoiseBisect" }, { r: every, name: "Every commit, 20 times" }].map(({ r, name }) => r && (
-            <div key={name}>
+            <div key={name} className={r === ours ? "ours" : ""}>
               <span>{name}</span>
               <motion.i initial={{ scaleX: 0 }} whileInView={{ scaleX: 1 }} viewport={{ once: true }} transition={{ duration: 0.9 }} style={{ width: `${(r.mean_runs / longest) * 100}%` }} />
               <b>{r.mean_runs.toFixed(0)}</b>
@@ -92,19 +93,20 @@ export function Evidence({ bench, model, benchError, modelError }: EvidenceProps
           <p>{bench.rows[0].trials} simulated bisects per method, drawn from {bench.runs_per_commit} real runs of each commit of one demo agent.</p>
         </div>
       )}
-      <div className="scores">
+      </div>
+      <div className="panel scores reveal">
         <h3>The risk model is still weak, and we publish that too</h3>
-        <dl>
+        <dl className="stats two-line">
           {scores.map((s) => (
             <div key={s.name}>
               <dt>{s.name}</dt>
-              <dd><Value ready={!!model || !!modelError || s.value !== "—"}>{s.value}</Value></dd>
+              <dd className="num"><Value ready={!!model || !!modelError || s.value !== "—"}>{s.value}</Value></dd>
               <dd className="hint">{s.hint}</dd>
             </div>
           ))}
         </dl>
         {modelError && <p className="note">{modelError}</p>}
-        <Link className="btn btn-ink" href="/model">See calibration and every chart</Link>
+        <Link className="btn btn-line" href="/model">See calibration and every chart</Link>
       </div>
     </section>
   );
@@ -132,14 +134,13 @@ const WIRES = [
 
 export function Architecture() {
   return (
-    <section id="technology" className="chapter blueprint">
-      <motion.h2 {...onView} variants={rise}>An engineering system built for intelligent regression detection.</motion.h2>
-      <svg viewBox="0 -70 1400 620" className="plan" role="img" aria-label="The website talks to the API. The API, the command line and the GitHub Action use the risk model. The API and the command line also use the bisect engine. The bisect engine and the fix bot use the eval runner, which uses the cache and the language model. The API stores its data in SQLite.">
+    <section id="technology" className="chapter">
+      <motion.h2 {...onView} variants={rise} className="head">An engineering system built for intelligent regression detection.</motion.h2>
+      <svg viewBox="0 -70 1400 620" className="plan reveal" role="img" aria-label="The website talks to the API. The API, the command line and the GitHub Action use the risk model. The API and the command line also use the bisect engine. The bisect engine and the fix bot use the eval runner, which uses the cache and the language model. The API stores its data in SQLite.">
         {WIRES.map((d) => <g key={d}><path className="wire" d={d} /><path className="pulse" d={d} pathLength="100" /></g>)}
         {PARTS.map((p) => (
           <g key={p.name} transform={`translate(${p.x} ${p.y})`}>
-            <rect x="-10" y="-8" width="182" height="56" className="knock" />
-            <path d="M-10 2V-8H0M-10 38V48H0" className="tick" />
+            <rect x="-10" y="-8" width="182" height="56" rx="8" className="node" />
             <text className="part" y="16">{p.name}</text>
             <text className="tech" y="38">{p.text}</text>
           </g>
