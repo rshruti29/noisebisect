@@ -35,7 +35,7 @@ const link = "text-soft no-underline transition-colors hover:text-ink";
 
 export function Footer() {
   return (
-    <footer className="relative mt-24 border-0 border-t border-solid border-line bg-linear-to-b from-gunmetal/50 to-gunmetal-deep">
+    <footer className="border-0 border-t border-solid border-line">
       <div className="px-(--gut)">
         <div className="grid gap-12 py-16 lg:grid-cols-[5fr_7fr]">
           <div className="max-w-sm">
@@ -44,7 +44,7 @@ export function Footer() {
               A regression guard for LLM apps and agents. It scores risky changes, measures the noise, and tracks
               down the commit that made quality drop.
             </p>
-            <p className="mt-5 mb-0 text-sm text-tan">Predict. Bisect. Fix.</p>
+            <p className="mt-5 mb-0 text-sm text-peach">Predict. Bisect. Fix.</p>
           </div>
           <div className="grid grid-cols-2 gap-10 sm:grid-cols-3">
             {COLUMNS.map((c) => (

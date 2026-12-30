@@ -28,13 +28,13 @@ const at = (i: number) => POINTS[i];
 const HOME = at(CULPRIT);
 
 const MINT = new THREE.Color("#9fe3d3");
-const CORAL = new THREE.Color("#ff5a4f");
-const LEAF = new THREE.Color("#7ff0c4");
+const CORAL = new THREE.Color("#f0837a");
+const LEAF = new THREE.Color("#9fe3d3");
 
 const PANELS: { color: string; intensity: number; position: [number, number, number]; size: [number, number] }[] = [
   { color: "#d1e8e2", intensity: 3, position: [0, 6, 4], size: [14, 3] },
-  { color: "#8b5cf6", intensity: 2.2, position: [9, 1, 5], size: [4, 8] },
-  { color: "#8b5cf6", intensity: 2, position: [-9, 0, 4], size: [4, 8] },
+  { color: "#7fd1c1", intensity: 1.4, position: [9, 1, 5], size: [4, 8] },
+  { color: "#ffcb9a", intensity: 1, position: [-9, 0, 4], size: [4, 8] },
 ];
 
 /**
@@ -64,11 +64,11 @@ function useReflections(): THREE.CubeTexture {
   return target.texture;
 }
 
-/** Cut-glass commits. The search light passes over them and each one flashes cyan. */
+/** Cut-glass commits. The search light passes over them and each one lights up. */
 function Commits({ time, glass }: { time: RefObject<number>; glass: THREE.CubeTexture }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
   const items = useMemo(() => Array.from({ length: COMMITS }, (_, i) => i).filter((i) => i !== CULPRIT), []);
-  const work = useMemo(() => ({ o: new THREE.Object3D(), c: new THREE.Color(), hot: new THREE.Color("#22d3ee"), violet: new THREE.Color("#8b5cf6") }), []);
+  const work = useMemo(() => ({ o: new THREE.Object3D(), c: new THREE.Color(), hot: new THREE.Color("#e6fffa") }), []);
   const paint = () => {
     const m = mesh.current;
     if (!m) return;
@@ -81,7 +81,7 @@ function Commits({ time, glass }: { time: RefObject<number>; glass: THREE.CubeTe
       work.o.scale.setScalar(0.34 + (i % 3) * 0.05 + heat * 0.14);
       work.o.updateMatrix();
       m.setMatrixAt(n, work.o.matrix);
-      m.setColorAt(n, work.c.copy(i % 7 === 3 ? work.violet : MINT).lerp(work.hot, heat));
+      m.setColorAt(n, work.c.copy(MINT).lerp(work.hot, heat));
     });
     m.instanceMatrix.needsUpdate = true;
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
@@ -155,32 +155,17 @@ function Stream({ time, count }: { time: RefObject<number>; count: number }) {
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, count]} frustumCulled={false}>
       <sphereGeometry args={[1, 8, 8]} />
-      <meshBasicMaterial color="#67e8f9" toneMapped={false} />
+      <meshBasicMaterial color="#a9e5d8" toneMapped={false} />
     </instancedMesh>
   );
 }
 
-/** Upright glass plates the line passes through, one tint per stage: predict, bisect, fix. */
-function Plates({ glass }: { glass: THREE.CubeTexture }) {
-  return (
-    <>
-      {[{ i: 11, c: "#8b5cf6" }, { i: 16, c: "#22d3ee" }, { i: 23, c: "#ffcb9a" }].map(({ i, c }) => (
-        <mesh key={i} position={at(i)} rotation={[0, 0.85, 0.08]}>
-          <boxGeometry args={[3, 4.6, 0.06]} />
-          <meshPhongMaterial color={c} transparent opacity={0.17} shininess={90} specular="#ffffff" envMap={glass} combine={THREE.AddOperation} reflectivity={0.3} depthWrite={false} side={THREE.DoubleSide} />
-        </mesh>
-      ))}
-    </>
-  );
-}
-
-function Glass({ time, plates }: { time: RefObject<number>; plates: boolean }) {
+function Glass({ time }: { time: RefObject<number> }) {
   const glass = useReflections();
   return (
     <>
       <Commits time={time} glass={glass} />
       <Culprit time={time} glass={glass} />
-      {plates && <Plates glass={glass} />}
     </>
   );
 }
@@ -256,12 +241,12 @@ export default function Scene({ paused, onPhase, onLost }: { paused: boolean; on
   return (
     <div ref={box} className="hero-canvas">
       <Canvas frameloop={!warm ? "never" : moving ? "always" : "demand"} dpr={[1, phone ? 1.25 : 1.75]} camera={{ fov: 42, position: [2.5, 0.6, 11.5] }} gl={{ alpha: true, antialias: !phone, powerPreference: "high-performance" }}>
-        <fog attach="fog" args={["#0b4a4c", 12, 27]} />
+        <fog attach="fog" args={["#0c1312", 12, 27]} />
         <ambientLight intensity={1.1} />
         <directionalLight position={[4, 8, 6]} intensity={1.6} color="#ffe3c7" />
         <Rig time={time} warm={warm} moving={moving} onPhase={onPhase} />
-        <Line points={line} color="#9ff3ea" lineWidth={1.6} transparent opacity={0.65} />
-        <Glass time={time} plates={!phone} />
+        <Line points={line} color="#a9e5d8" lineWidth={1.6} transparent opacity={0.65} />
+        <Glass time={time} />
         <Stream time={time} count={phone ? 40 : 110} />
         <Warmup onReady={onReady} onLost={onLost} />
       </Canvas>

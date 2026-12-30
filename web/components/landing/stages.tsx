@@ -18,15 +18,16 @@ type Props = { review?: Review; error: string };
 export function Predict({ review, error }: Props) {
   const risk = review?.risk;
   return (
-    <section className="chapter predict">
-      <motion.div {...onView} variants={stagger} className="predict-head">
-        <motion.h2 variants={rise}><span className="no">01</span>Predict</motion.h2>
-        <motion.p variants={rise}>
+    <section className="chapter">
+      <motion.div {...onView} variants={stagger} className="head">
+        <motion.h2 variants={rise}><span className="no">Step 1: Predict</span>Score every change before it runs</motion.h2>
+        <motion.p variants={rise} className="lead">
           A small model scores every prompt, tool and config change before anything runs. It makes no LLM calls, so
           asking is free.
         </motion.p>
       </motion.div>
-      <figure className="slab">
+      <div className="predict-grid reveal">
+      <figure className="panel slab">
         <figcaption><code>{diff.sha}</code> {diff.message}<span>{diff.path}</span></figcaption>
         <pre>
           <span className="ctx">{`"${diff.tool}",`}</span>
@@ -34,18 +35,35 @@ export function Predict({ review, error }: Props) {
           <ins>{`"${diff.after}",`}</ins>
         </pre>
       </figure>
-      <motion.div {...onView} variants={rise} className="verdict-glass">
-        {review || error ? <strong>{risk != null ? percent(risk) : "—"}</strong> : <Loading label="Loading risk"><Skeleton className="h-24 w-44" /></Loading>}
+      <div className="panel risk">
+        {review || error ? <strong className="num">{risk != null ? percent(risk) : "—"}</strong> : <Loading label="Loading risk"><Skeleton className="h-10 w-20" /></Loading>}
         <div>
-          <div className="meter" aria-hidden="true"><i style={{ width: percent(risk ?? 0) }} /></div>
+          <div className="meter mb-4" aria-hidden="true"><i style={{ width: percent(risk ?? 0) }} /></div>
           <p>
             predicted risk{review && review.reasons.length > 0 && <>, because {review.reasons.join(", ")}</>}.
             {risk != null && risk < 0.5 && <> <b>The model missed this one.</b> That is why there is a step two.</>}
             {error && ` ${error}`}
           </p>
         </div>
-      </motion.div>
+      </div>
+      </div>
     </section>
+  );
+}
+
+/** One column per commit: its height is the suspicion, the marks below it are the eval runs. */
+export function Columns({ view }: { view: View }) {
+  const guilty = view.job?.report?.culprit;
+  const most = Math.max(8, ...view.scores.map((s) => s.length));
+  return (
+    <ol className="columns" aria-label="Suspicion of each commit, oldest first">
+      {view.commits.map((c, i) => (
+        <li key={c.sha} className={i === guilty ? "guilty" : i === view.testing ? "trial" : ""} title={`${c.sha.slice(0, 7)} ${c.message}: ${percent(view.suspicion[i], 1)} suspicion, ${view.scores[i].length} runs`}>
+          <span className="shaft"><i style={{ transform: `scaleY(${Math.max(view.suspicion[i], 0.012)})` }} /></span>
+          <span className="runs">{Array.from({ length: most }, (_, r) => <b key={r} className={r < view.scores[i].length ? "on" : ""} />)}</span>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -77,14 +95,13 @@ export function Bisect() {
   const report = view?.job?.report;
   const guilty = report?.culprit;
   const top = view ? Math.max(...view.suspicion) : 0;
-  const most = view ? Math.max(8, ...view.scores.map((s) => s.length)) : 8;
   const shown = view && (guilty ?? view.testing);
   return (
     <section ref={track} className="chapter bisect">
       <div className="bisect-pin">
-        <div className="bisect-head">
-          <h2><span className="no">02</span>Bisect</h2>
-          <p>First it checks that the drop is real. Then it repeats runs only where it is unsure. Scroll to play a real search.</p>
+        <div className="head">
+          <h2><span className="no">Step 2: Bisect</span>Search the history, noise included</h2>
+          <p className="lead">First it checks that the drop is real. Then it repeats runs only where it is unsure. Scroll to play a real search.</p>
         </div>
         {view ? (
           <>
@@ -93,26 +110,19 @@ export function Bisect() {
                 <><code>{view.commits[shown].sha.slice(0, 7)}</code> {guilty != null ? "is guilty" : "on trial"}, “{view.commits[shown].message}”</>
               ) : view.noise ? view.log[view.log.length - 1] : "Measuring the noise on the first and last commit"}
             </p>
-            <ol className="columns" aria-label="Suspicion of each commit, oldest first">
-              {view.commits.map((c, i) => (
-                <li key={c.sha} className={i === guilty ? "guilty" : i === view.testing ? "trial" : ""} title={`${c.sha.slice(0, 7)} ${c.message}: ${percent(view.suspicion[i], 1)} suspicion, ${view.scores[i].length} runs`}>
-                  <span className="shaft"><i style={{ transform: `scaleY(${Math.max(view.suspicion[i], 0.012)})` }} /></span>
-                  <span className="runs">{Array.from({ length: most }, (_, r) => <b key={r} className={r < view.scores[i].length ? "on" : ""} />)}</span>
-                </li>
-              ))}
-            </ol>
+            <Columns view={view} />
             <div className="readout"><dl>
-              <div><dt>Top suspect</dt><dd>{percent(top)}</dd></div>
-              <div><dt>Eval runs used</dt><dd>{view.runsUsed}</dd></div>
-              <div><dt>Noise</dt><dd>{view.noise ? `±${(view.noise.good_std * 100).toFixed(1)}` : "—"}</dd></div>
-              <div><dt>Drop</dt><dd>{view.noise ? `${(view.noise.drop * 100).toFixed(1)} pts` : "—"}</dd></div>
+              <div><dt>Top suspect</dt><dd className="num">{percent(top)}</dd></div>
+              <div><dt>Eval runs used</dt><dd className="num">{view.runsUsed}</dd></div>
+              <div><dt>Noise</dt><dd className="num">{view.noise ? `±${(view.noise.good_std * 100).toFixed(1)}` : "—"}</dd></div>
+              <div><dt>Drop</dt><dd className="num">{view.noise ? `${(view.noise.drop * 100).toFixed(1)} pts` : "—"}</dd></div>
               </dl>
-              <Link className="btn btn-cyan" href="/bisect?job=replay">Open the full replay</Link>
+              <Link className="btn btn-line" href="/bisect?job=replay">Open the full replay</Link>
             </div>
           </>
         ) : failed ? <p className="note">The recording could not be loaded.</p> : (
-          <Loading label="Loading the recorded bisect" className="grid flex-1 content-end gap-6 pb-10">
-            <Skeleton className="h-7 w-2/3" /><Skeleton className="h-[34vh] w-full" /><Skeleton className="h-16 w-1/2" />
+          <Loading label="Loading the recorded bisect" className="grid gap-6">
+            <Skeleton className="h-7 w-2/3" /><Skeleton className="h-[36vh] w-full" /><Skeleton className="h-16 w-1/2" />
           </Loading>
         )}
       </div>
@@ -120,10 +130,10 @@ export function Bisect() {
   );
 }
 
-function Runs({ name, scores, tone }: { name: string; scores: number[]; tone: string }) {
+export function Runs({ name, scores, tone }: { name: string; scores: number[]; tone: string }) {
   return (
     <div className={`fix-runs ${tone}`}>
-      <strong>{percent(mean(scores))}</strong>
+      <strong className="num">{percent(mean(scores))}</strong>
       <span>{name}</span>
       <div aria-label={`Runs: ${scores.map((s) => percent(s)).join(", ")}`} role="img">
         {scores.map((s, i) => (
@@ -140,15 +150,15 @@ export function Fix({ review, error }: Props) {
   return (
     <section className="chapter fix">
       <motion.div {...onView} variants={stagger} className="fix-text">
-        <motion.h2 variants={rise}><span className="no">03</span>Fix</motion.h2>
+        <motion.h2 variants={rise}><span className="no">Step 3: Fix</span>Repair the wording, then prove it</motion.h2>
         <motion.p variants={rise} className="struck"><s>{diff.after}</s></motion.p>
         {review ? (
           <motion.p variants={rise} className="mended">{review.fix ? review.fix.snippet : "No fix passed the check."}</motion.p>
         ) : error ? <p className="note">{error}</p> : (
-          <Loading label="Loading the fix" className="grid gap-3"><Skeleton className="h-9 w-full" /><Skeleton className="h-9 w-11/12" /><Skeleton className="h-9 w-2/3" /></Loading>
+          <Loading label="Loading the fix" className="grid gap-3"><Skeleton className="h-6 w-full" /><Skeleton className="h-6 w-11/12" /><Skeleton className="h-6 w-2/3" /></Loading>
         )}
       </motion.div>
-      <div className="fix-proof">
+      <div className="panel fix-proof reveal">
         {review && trial && (
           <>
             <div className="fix-pair">
@@ -161,7 +171,7 @@ export function Fix({ review, error }: Props) {
             </p>
           </>
         )}
-        {!review && !error && <Loading label="Loading the proof"><Skeleton className="h-72 w-full" /></Loading>}
+        {!review && !error && <Loading label="Loading the proof"><Skeleton className="h-56 w-full" /></Loading>}
       </div>
     </section>
   );

@@ -1,0 +1,255 @@
+/* Every page. One canvas, one type scale, two accents: mint for data, peach for actions. Red marks only the guilty commit. */
+main:has(> .site) { padding: 0; }
+.site { overflow-x: clip; }
+.site :where(h1, h2, h3, p, ul, ol, dl, dd, figure, pre) { margin: 0; padding: 0; }
+.site :where(ul, ol) { list-style: none; }
+.site svg { max-width: none; }
+.site a:not(.btn), .site summary { color: inherit; }
+.site b { font-weight: 600; }
+
+/* Type */
+.site h1 { font-size: clamp(2.1rem, 4vw, 3.25rem); font-weight: 600; letter-spacing: -0.035em; line-height: 1.08; text-wrap: balance; }
+.site h2 { font-size: clamp(1.65rem, 2.7vw, 2.3rem); font-weight: 600; letter-spacing: -0.028em; line-height: 1.15; text-wrap: balance; }
+.site h3 { font-size: 1.1rem; font-weight: 600; letter-spacing: -0.012em; line-height: 1.35; }
+.site p, .site li { font-size: 1.03rem; line-height: 1.6; }
+.site .muted, .site .note, .lead { max-width: 40rem; color: var(--muted); }
+.site .muted { font-size: 0.95rem; }
+.num { font-size: clamp(1.7rem, 2.4vw, 2.1rem); font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.no { display: block; margin-bottom: 0.7rem; font-size: 0.92rem; font-weight: 500; letter-spacing: 0; color: var(--color-peach); }
+
+/* Layout: sections have no background of their own, so nothing cuts the page while scrolling. */
+.chapter { padding: clamp(3.5rem, 7vw, 6rem) var(--gut); }
+.site section[id], .site #how { scroll-margin-top: 1rem; }
+.site > .chapter:first-child { padding-top: clamp(3rem, 6vw, 5rem); }
+.head { display: grid; gap: 1rem; margin-bottom: clamp(2rem, 3.5vw, 3rem); }
+.panel { min-width: 0; padding: clamp(1.25rem, 2.2vw, 2rem); border: 1px solid var(--border); border-radius: 16px; background: var(--card); }
+.split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; margin-top: 1.5rem; }
+.split h3 { margin-bottom: 0.6rem; }
+.split .muted { min-height: 3.2em; margin-bottom: 1rem; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1.5rem; }
+.stats > div { display: flex; flex-direction: column; }
+.stats dt { font-size: 0.95rem; color: var(--muted); }
+.stats.two-line dt { min-height: 3.2em; }
+.stats .hint { font-size: 0.88rem; color: var(--muted); }
+
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.btn {
+  display: inline-flex; align-items: center; gap: 0.55rem; min-height: 2.85rem; padding: 0 1.2rem; border-radius: 10px;
+  border: 1px solid transparent; font-size: 0.98rem; font-weight: 500; text-decoration: none; transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+.btn-peach { background: var(--color-peach); color: #1c1712; }
+.btn-peach:hover:not(:disabled) { background: #ffdcb9; }
+.btn-line { background: transparent; color: var(--text); border-color: #d1e8e24d; }
+.btn-line:hover:not(:disabled) { background: #d1e8e214; border-color: #d1e8e280; }
+.btn-line[aria-pressed="true"] { background: #d1e8e21f; border-color: var(--accent); }
+
+/* Hero */
+.hero { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: center; gap: 1.5rem; min-height: calc(100svh - 4.5rem); padding: 2rem var(--gut) 5rem; }
+.site .hero h1 { max-width: 13em; font-size: clamp(2.5rem, 4.8vw, 4rem); line-height: 1.05; }
+.hero h1 span { display: block; }
+.hero h1 span:last-child { color: var(--color-peach); }
+.hero-scene {
+  position: absolute; z-index: -1; top: -4.5rem; bottom: 0; right: max(0px, calc(var(--gut) - 8rem)); width: min(56vw, 50rem);
+  mask-image: radial-gradient(closest-side, #000 45%, transparent);
+}
+.hero-canvas { position: absolute; inset: 0; animation: fade-in 1.2s ease-out both; }
+.hero-foot { display: grid; gap: 2.25rem; }
+.hero-pitch { display: grid; gap: 1.75rem; max-width: 31rem; }
+.hero-pitch p { font-size: 1.12rem; color: #c4d2cd; }
+.hero-key { display: flex; align-items: center; gap: 1rem; color: var(--muted); }
+.hero-key ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1.1rem; }
+.site .hero-key li { display: flex; align-items: center; gap: 0.45rem; font-size: 0.88rem; transition: color 0.3s; }
+.hero-key li::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; border: 1.5px solid currentColor; transition: background 0.3s; }
+.hero-key .on { color: var(--text); }
+.hero-key .on::before { background: var(--accent); border-color: var(--accent); }
+.hero-key [data-phase="found"].on::before { background: var(--bad); border-color: var(--bad); }
+.motion-toggle { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; padding: 0; color: inherit; background: transparent; border-color: var(--border); }
+.motion-toggle svg, .btn svg { width: 1.1rem; }
+
+/* Problem: repeated runs of two commits on one scale */
+.field { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: clamp(20rem, 48vh, 26rem); padding: 0; overflow: clip; }
+.field-half { position: relative; }
+.field-half + .field-half { border-left: 1px solid var(--border); }
+.field-half h3 { position: absolute; top: 1.1rem; left: 1.5rem; }
+.field-half.bad h3 { color: var(--bad); }
+.field-band { position: absolute; inset-inline: 0; background: #7fd1c114; pointer-events: none; }
+.field-mean { position: absolute; inset-inline: 0; border-top: 1.5px dashed #7fd1c199; pointer-events: none; }
+.field-band span, .field-mean span { position: absolute; font-size: 0.85rem; color: var(--muted); }
+.field-band span { right: 1.5rem; top: calc(100% + 0.3rem); }
+.field-mean span { right: 1.5rem; top: 0.3rem; }
+.run { position: absolute; z-index: 2; width: 0.9rem; height: 0.9rem; margin: -0.45rem; border-radius: 50%; background: var(--accent); }
+.run b { position: absolute; left: 50%; bottom: calc(100% + 0.25rem); translate: -50% 0; font-size: 0.8rem; font-style: normal; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--muted); }
+.bad .run { background: var(--bad); }
+.run.lucky { outline: 1.5px solid var(--color-peach); outline-offset: 4px; }
+.run.lucky b { bottom: calc(100% + 0.5rem); }
+.problem-punch { display: flex; align-items: baseline; gap: 1.25rem; margin-top: 1.75rem; }
+.problem-punch strong { flex: none; color: var(--color-peach); }
+.problem-punch p { max-width: 44rem; color: var(--muted); }
+.field-loading { display: flex; align-items: center; justify-content: space-around; height: clamp(20rem, 48vh, 26rem); }
+
+/* Step 1: the diff and its risk */
+.predict-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 1.5rem; }
+.slab { padding: 0; overflow: clip; }
+.slab figcaption { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; padding: 0.9rem 1.4rem; font-size: 0.88rem; color: var(--muted); border-bottom: 1px solid var(--border); }
+.slab figcaption span { margin-left: auto; font-family: var(--font-mono); }
+.slab pre { padding: 1.1rem 0; background: none; font-size: 0.95rem; line-height: 1.65; white-space: normal; }
+.slab pre > * { display: block; padding: 0.35rem 1.4rem 0.35rem 2.8rem; text-decoration: none; text-indent: -1.4rem; overflow-wrap: break-word; }
+.slab .ctx { color: var(--muted); }
+.slab del::before { content: "- "; }
+.slab ins::before { content: "+ "; }
+.slab del { color: #f3b4ae; background: #f0837a14; }
+.slab ins { color: #a9e5d8; background: #7fd1c114; }
+.risk { display: grid; align-content: center; gap: 1rem; }
+.risk p, .risk li { color: var(--muted); font-size: 0.98rem; }
+.risk p b { color: var(--text); }
+.meter { height: 0.4rem; border-radius: 99px; background: #ffffff1a; overflow: hidden; }
+.meter i { display: block; height: 100%; border-radius: inherit; background: var(--color-peach); }
+
+/* Step 2: the recorded search, played by scrolling */
+.bisect { height: 260vh; padding: 0 var(--gut); }
+.bisect-pin { position: sticky; top: 0; display: flex; flex-direction: column; justify-content: center; min-height: 100svh; padding: 5.5rem 0 2rem; }
+.bisect-pin .head { margin-bottom: 1.5rem; }
+.bisect-now { min-height: 3.2em; color: var(--muted); }
+.bisect-now.done { color: #f7a9a2; }
+.columns { display: flex; gap: clamp(2px, 0.4vw, 6px); height: clamp(13rem, 36vh, 20rem); }
+.columns li { flex: 1; display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.shaft { position: relative; flex: 1; border-radius: 4px 4px 0 0; background: #ffffff0a; overflow: clip; transition: background 0.3s; }
+.shaft i { position: absolute; inset: 0; background: var(--accent); transform-origin: bottom; transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.trial .shaft { background: #7fd1c138; }
+.guilty .shaft i { background: var(--bad); }
+.runs { display: grid; gap: 2px; }
+.runs b { height: 3px; border-radius: 1px; background: #ffffff12; transition: background 0.25s; }
+.runs .on { background: var(--color-peach); }
+.readout { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.25rem 2.5rem; margin-top: 1.5rem; }
+.readout dl { display: flex; flex-wrap: wrap; gap: 1rem 2.75rem; }
+.readout dl div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.readout dt { max-width: 17rem; font-size: 0.88rem; color: var(--muted); }
+.readout dd { min-width: 2.6ch; }
+
+/* Step 3: the old wording, the verified wording and the runs that prove it */
+.fix { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.5rem clamp(2rem, 5vw, 4.5rem); align-items: center; }
+.fix.alone { grid-template-columns: minmax(0, 1fr); }
+.fix-text { display: grid; gap: 1.4rem; }
+.site .struck, .site .mended { font-size: 1.15rem; line-height: 1.6; padding-left: 1.1rem; border-left: 2px solid var(--bad); overflow-wrap: anywhere; }
+.struck { color: var(--muted); }
+.struck s { text-decoration-color: var(--bad); }
+.site .mended { border-color: var(--accent); white-space: pre-wrap; }
+.fix-proof { display: grid; gap: 1.5rem; }
+.fix-proof p { font-size: 0.95rem; color: var(--muted); }
+.fix-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+.fix-runs { display: grid; align-content: start; }
+.fix-runs span { font-size: 0.88rem; color: var(--muted); }
+.fix-runs > div { order: -1; display: flex; align-items: end; gap: 4px; height: 9rem; margin-bottom: 0.8rem; border-bottom: 1px solid var(--border); }
+.fix-runs i { flex: 1; border-radius: 3px 3px 0 0; transform-origin: bottom; background: var(--accent); }
+.broken i { background: var(--bad); }
+
+/* Pull request protection */
+.protect { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem clamp(2rem, 5vw, 4.5rem); align-items: center; }
+.protect-left ul { margin-top: 1.5rem; }
+.protect-left li { padding: 0.9rem 0; border-top: 1px solid var(--border); color: var(--muted); }
+.protect-left b { color: var(--text); }
+.comment { display: grid; gap: 1.1rem; }
+.comment header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); font-size: 0.92rem; color: var(--muted); }
+.comment svg { width: 1.1rem; }
+.comment-risk { display: flex; align-items: baseline; gap: 0.7rem; }
+.comment li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.2rem 1rem; padding: 0.9rem 1rem; border-radius: 10px; background: #ffffff0a; }
+.comment li code { overflow-wrap: anywhere; }
+.comment li span { grid-column: 1 / -1; }
+.comment li span, .comment > p:not(.comment-risk), .comment a { font-size: 0.93rem; }
+.comment li span, .comment > p:not(.comment-risk) { color: var(--muted); }
+
+/* Evidence */
+.duel { display: grid; align-content: start; gap: 1.5rem; }
+.duel > div { display: grid; gap: 0.2rem; }
+.duel span { color: var(--muted); }
+.winner strong { color: var(--color-peach); }
+.proof { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); gap: 1.5rem; }
+.cost > div { display: grid; grid-template-columns: 12rem minmax(0, 1fr) 2.5rem; align-items: center; gap: 1rem; margin-top: 0.9rem; font-size: 0.95rem; }
+.cost i { height: 0.75rem; border-radius: 3px; transform-origin: left; background: var(--accent); }
+.cost .ours i { background: var(--color-peach); }
+.cost b { text-align: right; font-variant-numeric: tabular-nums; }
+.cost p { margin-top: 1.25rem; font-size: 0.92rem; color: var(--muted); }
+.scores { margin-top: 1.5rem; }
+.scores dl { margin: 1.25rem 0 1.5rem; }
+
+/* Architecture */
+.plan { display: block; width: 100%; overflow: visible; }
+.plan .node { fill: var(--card); stroke: #d1e8e233; }
+.plan .part { fill: var(--text); font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
+.plan .tech { fill: var(--muted); font-size: 15px; }
+.wire { fill: none; stroke: #7fd1c166; stroke-width: 1.5; }
+.pulse { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 3 97; animation: pulse 5s linear infinite; }
+.plan-list { display: none; }
+
+.final { display: grid; justify-items: center; gap: 1rem; text-align: center; padding-bottom: clamp(5rem, 9vw, 8rem); }
+.final p { margin-bottom: 1.5rem; color: var(--muted); }
+.final .actions { justify-content: center; }
+
+/* App pages */
+.site table { margin: 0.75rem 0 0; }
+.controls, .picks, .ask { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; }
+.controls { margin-bottom: 1rem; }
+.controls input { min-height: 2.85rem; margin-left: 0.5rem; }
+.controls label { font-size: 0.95rem; color: var(--muted); }
+.replay { margin-top: 1.5rem; }
+.log li { padding: 0.65rem 0; border-top: 1px solid var(--border); font-size: 0.98rem; color: var(--muted); }
+.log { margin-top: 1rem; }
+.site .bars { gap: 0.9rem; font-size: 0.95rem; }
+.bars i { height: 0.75rem; border-radius: 3px; }
+.wide { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 2rem; align-items: start; }
+.wide .muted { margin-top: 0.75rem; }
+.hits td { font-size: 1.35rem; font-weight: 600; }
+.picks { margin-bottom: 1.5rem; }
+.summary { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 1.5rem; }
+.summary h2, .summary .muted { margin-bottom: 0.75rem; overflow-wrap: anywhere; }
+.ask { margin: 1.5rem 0 1rem; }
+.ask input { flex: 1 1 14rem; min-height: 2.85rem; }
+.site .answer { max-width: 46rem; margin-top: 1rem; }
+
+@keyframes pulse { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes reveal { from { opacity: 0; transform: translateY(2rem); } }
+@media (prefers-reduced-motion: no-preference) {
+  /* Follows the scroll, so content eases in instead of jumping in. Without support it is simply shown. */
+  @supports (animation-timeline: view()) {
+    .reveal { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry min(100%, 16rem); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse { display: none; }
+  .shaft i { transition: none; }
+}
+
+@media (max-width: 960px) {
+  .hero { min-height: 0; padding-top: 1.5rem; }
+  .hero-scene { position: relative; inset: auto; width: 100%; height: 17rem; order: 1; }
+  .hero-foot { order: 2; }
+  .split, .predict-grid, .fix, .protect, .proof, .wide, .summary { grid-template-columns: minmax(0, 1fr); }
+  .split .muted { min-height: 0; }
+  .plan { display: none; }
+  .plan-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.5rem; }
+  .plan-list li { display: grid; padding: 0.75rem 0; border-top: 1px solid var(--border); }
+  .plan-list span { font-size: 0.88rem; color: var(--muted); }
+}
+@media (max-width: 640px) {
+  .site svg text { font-size: 18px; } /* the drawing shrinks with the screen, its text must not */
+  .run b { display: none; }
+  .field-half h3 { left: 0.9rem; font-size: 0.98rem; }
+  .field-band span, .field-mean span { font-size: 0.75rem; }
+  .field-band span, .field-mean span { right: 0.9rem; }
+  .problem-punch { display: grid; gap: 0.4rem; }
+  .slab figcaption span { margin-left: 0; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .readout dl { gap: 0.9rem 1.75rem; }
+  /* The pinned screen must fit a phone: it cannot be scrolled. */
+  .bisect-pin { padding: 5rem 0 1rem; }
+  .bisect-pin .head { gap: 0.6rem; margin-bottom: 0.75rem; }
+  .bisect-pin .head p, .bisect-now { font-size: 0.95rem; }
+  .bisect-pin .columns { height: 28svh; }
+  .bisect-pin .readout { gap: 1rem; margin-top: 1rem; }
+  .bisect-pin dl { display: grid; grid-template-columns: repeat(4, auto); gap: 0.75rem; width: 100%; }
+  .bisect-pin dt { font-size: 0.78rem; }
+  .bisect-pin .num { font-size: 1.3rem; }
+  .cost > div { grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem; }
+  .cost > div > i { grid-column: 1 / -1; grid-row: 2; }
+  .fix-proof table { font-size: 0.78rem; }
+}

@@ -3,10 +3,10 @@ export function Logo() {
   return (
     <span className="inline-flex items-center gap-2.5 text-[1.05rem] font-semibold tracking-tight text-ink">
       <svg viewBox="0 0 32 32" width="28" height="28" className="size-7 shrink-0" aria-hidden="true">
-        <path d="M4 11h6l6 0 6 11h6" fill="none" stroke="#7fb5ac" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M4 11h6l6 0 6 11h6" fill="none" stroke="#7fd1c1" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
         <circle cx="5" cy="11" r="3" fill="#d1e8e2" />
         <circle cx="16" cy="11" r="4.5" fill="#ffcb9a" />
-        <circle cx="27" cy="22" r="3" fill="#8b5cf6" />
+        <circle cx="27" cy="22" r="3" fill="#7fd1c1" />
       </svg>
       NoiseBisect
     </span>

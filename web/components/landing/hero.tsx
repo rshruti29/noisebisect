@@ -45,11 +45,10 @@ export function Hero() {
   }, []);
 
   return (
-    <section className="hero-chapter">
+    <section className="hero">
       <div className="hero-scene" aria-hidden="true">{ready && <Scene paused={paused} onPhase={setPhase} onLost={onLost} />}</div>
       <h1>
-        <span>Catch AI</span>
-        <span>regressions</span>
+        <span>Catch AI regressions</span>
         <span>before your users do.</span>
       </h1>
       <div className="hero-foot">

@@ -1,34 +1,28 @@
 @import "tailwindcss";
 
 @theme {
-  --color-gunmetal: #2c3531;
-  --color-gunmetal-deep: #0e1415;
-  --color-teal: #116466;
-  --color-tan: #d9b08c;
+  --color-gunmetal-deep: #0c1312;
   --color-peach: #ffcb9a;
   --color-mint: #d1e8e2;
-  --color-violet: #7c3aed;
-  --color-violet-deep: #6d28d9;
-  --color-cyan: #22d3ee;
   --color-ink: #edf4f1;
   --color-soft: #a5b5b0;
   --color-line: #d1e8e224;
-  --color-guilty: #f87171;
+  --color-guilty: #f0837a;
   --font-sans: var(--font-geist), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
 :root {
   color-scheme: dark;
-  /* Space at both sides of every page. Content stops growing at 100rem. */
-  --gut: max(clamp(1.25rem, 5.5vw, 6.5rem), calc((100vw - 100rem) / 2));
-  --bg: #080a0d;
-  --card: #111819;
+  /* Space at both sides of every page. Content stops growing at 72rem. */
+  --gut: max(clamp(1.25rem, 5.5vw, 6.5rem), calc((100vw - 72rem) / 2));
+  --bg: var(--color-gunmetal-deep);
+  --card: #141d1b;
   --border: var(--color-line);
   --text: var(--color-ink);
   --muted: var(--color-soft);
-  --accent: #8b5cf6;
-  --button: var(--color-violet);
+  --accent: #7fd1c1;
+  --button: var(--color-peach);
   --bad: var(--color-guilty);
 }
 
@@ -37,27 +31,32 @@
   body {
     margin: 0;
     color: var(--text);
-    background:
-      radial-gradient(70rem 34rem at 85% -12rem, #11646655, transparent) no-repeat,
-      radial-gradient(50rem 30rem at -10% 10rem, #2c353199, transparent) no-repeat,
-      var(--bg);
+    background: var(--bg);
     font-size: 16px;
     line-height: 1.55;
     overflow-x: clip;
   }
-  a { color: #c4b5fd; }
+  a { color: var(--accent); }
   main a { text-decoration: underline; }
   main { padding: 1rem var(--gut); }
-  /* Pages not yet redesigned rely on the browser's own spacing, which Tailwind removes. */
-  main :where(h1, h2, h3, p, ul, ol, dl, dd, pre) {
-    margin: revert; padding: revert; font-size: revert; font-weight: revert; list-style: revert;
-  }
   @media (prefers-reduced-motion: no-preference) {
     html { scroll-behavior: smooth; }
   }
 }
 
-.skip { position: absolute; left: 1rem; top: -4rem; z-index: 60; padding: 0.6rem 1rem; border-radius: 10px; background: var(--button); color: #fff; }
+/* Soft light behind every page. It stays in place and drifts slowly with the scroll, so sections share one backdrop. */
+body::before {
+  content: ""; position: fixed; inset: -30vh 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(60vw 60vh at 82% 32%, #11646659, transparent), radial-gradient(55vw 55vh at 8% 78%, #1164662e, transparent);
+}
+@keyframes drift { to { transform: translateY(-22vh); } }
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    body::before { animation: drift linear both; animation-timeline: scroll(root); }
+  }
+}
+
+.skip { position: absolute; left: 1rem; top: -4rem; z-index: 60; padding: 0.6rem 1rem; border-radius: 10px; background: var(--button); color: #1c1712; }
 .skip:focus { top: 1rem; }
 
 /* Loading placeholder, tinted by the text colour around it. */
@@ -81,28 +80,15 @@
   h1 { font-size: 2rem; letter-spacing: -0.02em; line-height: 1.15; }
   h2 { font-size: 1.25rem; }
   h3 { font-size: 1rem; }
-  .card h2, .card h3 { margin-top: 0; }
   .muted { color: var(--muted); font-size: 0.9rem; }
   .error { color: var(--bad); }
   .error:empty { display: none; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 1.25rem; margin: 0 0 1rem; min-width: 0; }
-  .tiles, .steps, .grid2 { display: grid; gap: 1rem; padding: 0; list-style: none; margin: 0 0 1rem; }
-  .tiles { grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
-  .steps { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
-  .grid2 { grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr)); }
-  .tiles .card, .steps .card, .grid2 .card { margin: 0; }
-  .tiles strong { display: block; font-size: 1.8rem; font-weight: 600; }
-  .tiles span { color: var(--muted); font-size: 0.9rem; }
-  .row { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: center; margin-bottom: 1rem; }
-  form .row input { flex: 1 1 14rem; }
   input, button, .button { font: inherit; border-radius: 10px; padding: 0.5rem 0.9rem; }
   input { color: var(--text); background: var(--bg); border: 1px solid #6f827d; }
   input[type="number"] { width: 6.5rem; }
-  button, .button { color: #fff; background: var(--button); border: 1px solid transparent; cursor: pointer; text-decoration: none; display: inline-block; }
+  button, .button { color: #1c1712; background: var(--button); border: 1px solid transparent; cursor: pointer; text-decoration: none; display: inline-block; }
   button:disabled { opacity: 0.6; cursor: default; }
-  .chip { background: transparent; border-color: #6f827d; }
-  .chip[aria-pressed="true"] { background: var(--button); }
-  :focus-visible { outline: 3px solid #b79cff; outline-offset: 2px; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   code, pre { font-family: var(--font-mono); font-size: 0.9em; }
   pre { white-space: pre-wrap; background: var(--bg); border-radius: 10px; padding: 0.9rem; }
   .answer { white-space: pre-wrap; min-height: 1.5rem; }
@@ -110,13 +96,6 @@
   table { margin-bottom: 1.25rem; border-collapse: collapse; width: 100%; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
   th, td { text-align: left; padding: 0.4rem 0.6rem 0.4rem 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
   summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; margin-top: 0.75rem; }
-
-  .timeline { display: flex; gap: 2px; height: 11rem; padding: 0; margin: 1rem 0 0; list-style: none; border-bottom: 1px solid var(--border); }
-  .timeline li { flex: 1; display: flex; align-items: end; justify-content: center; border-radius: 4px 4px 0 0; }
-  .timeline i { width: 100%; max-width: 24px; background: var(--accent); border-radius: 4px 4px 0 0; transition: height 0.25s; }
-  .timeline .testing, .timeline li:hover { background: #ffffff14; }
-  .timeline .culprit i { background: var(--bad); }
-  .log { margin: 0; padding-left: 1.5rem; font-size: 0.9rem; }
 
   .bars { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.8rem; font-size: 0.9rem; }
   .bars .track { display: flex; align-items: center; gap: 0.5rem; padding-right: 3rem; }
@@ -133,5 +112,4 @@
   .bad .mark { fill: var(--bad); }
   .quiet .mark { opacity: 0; }
   .dot:hover .mark { opacity: 1; stroke: var(--text); }
-  @media (prefers-reduced-motion: reduce) { .timeline i { transition: none; } }
 }
