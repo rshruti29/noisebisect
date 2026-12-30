@@ -41,8 +41,8 @@ function To({ href, label }: { href: string; label: string }) {
 export function Footer() {
   return (
     <footer className="foot-links night">
-      <div className="grid h-48"><History night /></div>
-      <div className="grid gap-12 px-(--gut) py-16 lg:grid-cols-[5fr_7fr] lg:gap-16">
+      <div className="grid h-40"><History night /></div>
+      <div className="grid gap-12 px-(--gut) py-12 lg:grid-cols-[5fr_7fr] lg:gap-16">
         <div className="grid content-start justify-items-start gap-4">
           <Logo />
           <p className="body-3 max-w-sm text-soft">

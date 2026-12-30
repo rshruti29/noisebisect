@@ -10,7 +10,7 @@ import { onView, rise, stagger } from "../../lib/motion";
 import { cn } from "../../lib/utils";
 import story from "../../public/story.json";
 import { Skeleton } from "../ui/skeleton";
-import { Head } from "./head";
+import { Head, Lede } from "./head";
 import { WatchBisect } from "./hero";
 
 const { guard } = story;
@@ -25,14 +25,17 @@ const PERKS = [
 /** The guard's comment is copied from pull request 2 of this repository. */
 export function Protection() {
   return (
-    <section id="features" className="chapter">
-      <Head title="Hear about a risky change while it is still a pull request" />
-      <div className="duo">
-        <motion.ul {...onView} variants={stagger} className="perks">
-          {PERKS.map(({ icon: Icon, title, text }) => (
-            <motion.li key={title} variants={rise}><Icon aria-hidden size={24} className="text-ink" /><div><b>{title}</b>{text}</div></motion.li>
-          ))}
-        </motion.ul>
+    <section id="features" className="chapter duo">
+      <Lede
+        title="Hear about a risky change while it is still a pull request"
+        foot={(
+          <motion.ul {...onView} variants={stagger} className="perks">
+            {PERKS.map(({ icon: Icon, title, text }) => (
+              <motion.li key={title} variants={rise}><Icon aria-hidden size={24} className="text-ink" /><div><b>{title}</b>{text}</div></motion.li>
+            ))}
+          </motion.ul>
+        )}
+      />
         <motion.article {...onView} variants={rise} className="panel comment">
           <header><GithubLogo aria-hidden size={20} /><b>{guard.author}</b> commented on pull request 2</header>
           <p className="comment-risk"><strong className="num">{guard.highest}</strong> highest regression risk</p>
@@ -44,7 +47,6 @@ export function Protection() {
           <p className="muted">{guard.note}</p>
           <p><a href={guard.url}>See the comment on GitHub</a></p>
         </motion.article>
-      </div>
     </section>
   );
 }
@@ -66,7 +68,8 @@ export function Evidence({ bench, model, benchError, modelError }: EvidenceProps
     { name: "Brier score", value: best.brier, hint: "Lower is better" },
   ];
   return (
-    <section className="chapter">
+    <section className="chapter duo flip">
+      <div className="tile">
       <Head title="Right more often, and open about the price">
         {bench
           ? `${bench.rows[0].trials} simulated searches per method, drawn from ${bench.runs_per_commit} real runs of each commit of one demo agent. One square is one eval run.`
@@ -88,15 +91,19 @@ export function Evidence({ bench, model, benchError, modelError }: EvidenceProps
           </motion.li>
         ))}
       </motion.ul>
-      <motion.div {...onView} variants={rise} className="panel mt-16 grid gap-6">
-        <h3>The risk model is still weak, and we publish that too</h3>
+      </div>
+      <div className="tile deep lede">
+        <Head title="The risk model is still weak, and we publish that too">
+          It learned from one small agent. On real commits from other projects it did no better than guessing, so the
+          search never depends on it.
+        </Head>
         {scores ? (
-          <dl className="stats">
-            {scores.map((s) => <div key={s.name}><dt>{s.name}</dt><dd className="num">{s.value.toFixed(2)}</dd><dd className="hint">{s.hint}</dd></div>)}
+          <dl className="facts">
+            {scores.map((s) => <div key={s.name}><dt>{s.name}. {s.hint}.</dt><dd className="num">{s.value.toFixed(2)}</dd></div>)}
           </dl>
         ) : modelError ? <p className="note">{modelError}</p> : <Skeleton className="h-24 w-full" />}
-        <Link className="btn quiet justify-self-start" href="/model">See every chart</Link>
-      </motion.div>
+        <Link className="btn quiet self-start" href="/model">See every chart</Link>
+      </div>
     </section>
   );
 }
@@ -140,8 +147,11 @@ export function Architecture() {
   const [active, setActive] = useState("");
   const uses = LAYERS.flatMap((l) => l.parts).find((p) => p.name === active)?.uses ?? [];
   return (
-    <section id="technology" className="chapter">
-      <Head title="Small parts that each do one job">Point at a part, or tap it, to see what it relies on.</Head>
+    <section id="technology" className="chapter"><div className="tile">
+      <Head className="wide-head" title="Small parts that each do one job">
+        Four layers, from the place you start to the place results are kept. Point at a part, or tap it, to see what it
+        relies on.
+      </Head>
       <motion.div {...onView} variants={stagger} className="parts" onPointerLeave={() => setActive("")}>
         {LAYERS.map((l) => (
           <motion.div key={l.title} variants={rise}>
@@ -160,17 +170,17 @@ export function Architecture() {
           </motion.div>
         ))}
       </motion.div>
-    </section>
+    </div></section>
   );
 }
 
 export function FinalCall() {
   return (
-    <section className="chapter final">
+    <section className="chapter final"><div className="tile deep">
       <Head title="Stop guessing which change broke your agent">
         See the search run on a real history. No signup, nothing to install.
       </Head>
       <WatchBisect />
-    </section>
+    </div></section>
   );
 }

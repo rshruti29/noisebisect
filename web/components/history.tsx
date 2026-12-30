@@ -29,7 +29,7 @@ const ease = (from: number, to: number, dt: number, speed: number) => from + (to
  * `search` narrows down to the guilty commit once, then the pointer makes nearby commits noisy again.
  * Without it the noise simply settles.
  */
-export function History({ search = false, night = false, play = 0, onLeft }: { search?: boolean; night?: boolean; play?: number; onLeft?: (left: number) => void }) {
+export function History({ search = false, night = false, play = 0, onRange }: { search?: boolean; night?: boolean; play?: number; onRange?: (first: number, last: number) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const pointer = useRef(-1);
   const wake = useRef(() => {});
@@ -62,7 +62,10 @@ export function History({ search = false, night = false, play = 0, onLeft }: { s
       const band = width / MEANS.length;
       const done = time >= (search ? ENDS_AT : 0.8);
       const [lo, hi] = search ? windowAt(time) : [0, MEANS.length - 1];
-      if (hi - lo + 1 !== left) onLeft?.((left = hi - lo + 1));
+      if (hi - lo + 1 !== left) {
+        left = hi - lo + 1;
+        onRange?.(lo, hi);
+      }
       hot = ease(hot, done ? 1 : 0, dt, 5);
       edge.lo = ease(edge.lo, lo, dt, 9);
       edge.hi = ease(edge.hi, hi + 1, dt, 9);
@@ -127,7 +130,7 @@ export function History({ search = false, night = false, play = 0, onLeft }: { s
       size.disconnect();
       sight.disconnect();
     };
-  }, [search, night, play, onLeft]);
+  }, [search, night, play, onRange]);
 
   function point(e: React.PointerEvent<HTMLCanvasElement>) {
     const box = e.currentTarget.getBoundingClientRect();

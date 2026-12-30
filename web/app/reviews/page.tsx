@@ -85,7 +85,7 @@ function Fix({ review: r }: { review: Review }) {
   const rewrite = r.fix?.kind === "rewrite";
   return (
     <section className={r.trials.length > 0 ? "chapter duo more" : "chapter more"}>
-      <div className="fix-text">
+      <div className={r.trials.length > 0 ? "tile deep fix-text" : "tile fix-text"}>
         <h2>{r.fix ? (rewrite ? "Verified fix: new wording" : "Verified fix: restore the old text") : "No verified fix found"}</h2>
         {r.fix && <p className="mended">{r.fix.snippet}</p>}
       </div>
@@ -146,7 +146,7 @@ export default function Reviews() {
         {current && <Summary review={current} />}
       </section>
       {current && <Fix key={`fix-${current.id}`} review={current} />}
-      {current && <section className="chapter more"><Chat key={current.id} reviewId={current.id} /></section>}
+      {current && <section className="chapter more"><div className="tile"><Chat key={current.id} reviewId={current.id} /></div></section>}
     </Page>
   );
 }

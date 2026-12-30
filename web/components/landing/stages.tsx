@@ -8,7 +8,7 @@ import { applyEvent, initialView, percent, type Recording, type View } from "../
 import { ease, onView, rise } from "../../lib/motion";
 import story from "../../public/story.json";
 import { Loading, Skeleton } from "../ui/skeleton";
-import { Head } from "./head";
+import { Facts, Lede } from "./head";
 
 const { diff } = story;
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -20,10 +20,13 @@ export function Predict({ review, error }: Props) {
   const risk = review?.risk;
   return (
     <section className="chapter duo">
-      <Head step="Step 1: Predict" title="Score every change before it runs">
-        A small model scores every prompt, tool and config change before anything runs. It makes no LLM calls, so
-        asking is free.
-      </Head>
+      <Lede
+        step="Step 1: Predict" title="Score every change before it runs"
+        foot={<Facts items={[{ value: "0", label: "LLM calls to score a change" }, { value: "93", label: "labeled changes it learned from" }]} />}
+      >
+        A small model scores every prompt, tool and config change before anything runs. It is a first hint, and it is
+        honest about being one: here it rated the change that broke the agent as low risk.
+      </Lede>
       <motion.figure {...onView} variants={rise} className="panel slab">
         <figcaption><code>{diff.sha}</code> {diff.message}<span className="sm:ml-auto">{diff.path}</span></figcaption>
         <pre>
@@ -92,7 +95,7 @@ export function Bisect() {
   const shown = view && (guilty ?? view.testing);
   return (
     <section ref={track} className="chapter bisect">
-      <div className="bisect-pin">
+      <div className="bisect-pin"><div className="tile">
         <div className="head">
           <h2><span className="step">Step 2: Bisect</span>Search the history, noise included</h2>
           <p className="lead">First it checks that the drop is real. Then it repeats runs only where it is unsure. Scroll to play a real search.</p>
@@ -119,7 +122,7 @@ export function Bisect() {
             <Skeleton className="h-7 w-2/3" /><Skeleton className="h-[36vh] w-full" /><Skeleton className="h-16 w-1/2" />
           </Loading>
         )}
-      </div>
+      </div></div>
     </section>
   );
 }
@@ -143,9 +146,13 @@ export function Fix({ review, error }: Props) {
   const trial = review?.trials.find((t) => t.verified);
   return (
     <section className="chapter duo">
-      <Head step="Step 3: Fix" title="Repair the wording, then prove it">
-        A bot drafts the smallest edit. Real evals decide whether you ever see it.
-      </Head>
+      <Lede
+        step="Step 3: Fix" title="Repair the wording, then prove it"
+        foot={trial && <Facts items={[{ value: `+${(trial.gain * 100).toFixed(1)}`, label: "points on the related test cases" }, { value: trial.p.toFixed(3), label: "p value, so luck is unlikely" }]} />}
+      >
+        A bot drafts the smallest edit and runs the evals again with the new wording. You only see a fix when those real
+        runs confirm it.
+      </Lede>
       <motion.div {...onView} variants={rise} className="panel fix-proof">
         <p className="struck"><s>{diff.after}</s></p>
         {review ? (

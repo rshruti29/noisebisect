@@ -3,7 +3,7 @@
 
 /* A complementary pair. Blue: healthy commits and actions. Coral: the guilty commit and what it broke. */
 @theme {
-  --color-page: #f4f7ff;
+  --color-page: #d3defc;
   --color-night: #0e1a45;
   --color-panel: #ffffffb8;
   --color-raised: #ffffff;
@@ -41,10 +41,10 @@
 
 :root {
   color-scheme: light;
-  /* Space at both sides of every page. Content stops growing at 72rem. */
-  --gut: max(1.5rem, calc((100vw - 72rem) / 2));
+  /* Space at both sides of every page. Content stops growing at 90rem. */
+  --gut: max(1rem, calc((100vw - 90rem) / 2));
 }
-@media (min-width: 768px) { :root { --gut: max(2.5rem, calc((100vw - 72rem) / 2)); } }
+@media (min-width: 768px) { :root { --gut: max(2.5rem, calc((100vw - 90rem) / 2)); } }
 
 @layer base {
   html { scroll-padding-top: 6rem; background: var(--color-page); }
@@ -65,17 +65,17 @@ body {
   isolation: isolate;
   /* Every glow ends inside the tile, so the tile repeats without a seam. */
   background:
-    radial-gradient(64rem 40rem at 100% 38rem, #ffbd9c, transparent 90%) 0 0 / 100% 176rem,
-    radial-gradient(64rem 40rem at 0% 72rem, #a3c6ff, transparent 90%) 0 0 / 100% 176rem,
-    radial-gradient(64rem 40rem at 100% 106rem, #d5bcff, transparent 90%) 0 0 / 100% 176rem,
-    radial-gradient(64rem 40rem at 0% 138rem, #ffc7ad, transparent 90%) 0 0 / 100% 176rem,
+    radial-gradient(64rem 40rem at 100% 38rem, #f7a688, transparent 90%) 0 0 / 100% 176rem,
+    radial-gradient(64rem 40rem at 0% 72rem, #7fa9f7, transparent 90%) 0 0 / 100% 176rem,
+    radial-gradient(64rem 40rem at 100% 106rem, #b698f2, transparent 90%) 0 0 / 100% 176rem,
+    radial-gradient(64rem 40rem at 0% 138rem, #f5ab90, transparent 90%) 0 0 / 100% 176rem,
     var(--color-page);
 }
 body::before {
   content: ""; position: absolute; inset: 0 0 auto; z-index: -1; height: 130vh; pointer-events: none;
   background:
-    radial-gradient(52rem 32rem at 78% 60%, #ff9468, transparent 75%),
-    radial-gradient(60rem 40rem at 10% 35%, #7fb2ff, transparent 75%),
-    linear-gradient(#9cc4ff, #cfd6ff 45%, #ffdccb 80%);
+    radial-gradient(52rem 32rem at 80% 70%, #ff8557, transparent 75%),
+    radial-gradient(60rem 40rem at 10% 35%, #6d9ff5, transparent 75%),
+    linear-gradient(#7ea9f5, #b3bffa 45%, #f3c1b4 80%);
   mask-image: linear-gradient(#000 55%, transparent);
 }

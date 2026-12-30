@@ -192,8 +192,10 @@ export default function BisectPage() {
       </section>
       {view && view.log.length > 0 && (
         <section className="chapter more">
-          <h2>Log</h2>
-          <ol className="log">{view.log.map((line, i) => <li key={i}>{line}</li>)}</ol>
+          <div className="tile">
+            <h2>Log</h2>
+            <ol className="log">{view.log.map((line, i) => <li key={i}>{line}</li>)}</ol>
+          </div>
         </section>
       )}
     </Page>
