@@ -2,9 +2,10 @@
 
 Catch AI regressions before your users do.
 
-![The site replays a bisect of 30 commits and names the guilty one with 95% confidence](docs/demo.gif)
+[![The site searches 30 commits, names the guilty one with 95% confidence and shows the tested fix](docs/demo.webp)](https://noisebisect.vercel.app)
 
-*Replay of a finished bisect, sped up. Every score comes from a real eval run.*
+*Replay of a finished bisect, sped up. The scores come from real eval runs. The dots scattered around
+each commit on the first screen are illustrative. Try it: [noisebisect.vercel.app](https://noisebisect.vercel.app)*
 
 AI agents score differently every time you run their tests. A real drop in quality can hide in that
 noise, and one unlucky run sends `git bisect` to the wrong commit. NoiseBisect does three things:
