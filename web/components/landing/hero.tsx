@@ -1,77 +1,53 @@
 "use client";
 
-import { Pause, Play } from "lucide-react";
-import dynamic from "next/dynamic";
+import { ArrowClockwise, ArrowRight } from "@phosphor-icons/react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { GITHUB } from "../../lib/links";
-import { GitHubMark } from "../brand";
-import type { Phase } from "./scene";
+import { useState } from "react";
+import { percent } from "../../lib/bisect";
+import saved from "../../public/demo/benchmarks.json";
+import story from "../../public/story.json";
+import { History } from "../history";
 
-const Scene = dynamic(() => import("./scene"), { ssr: false });
+const accuracy = (method: string) => percent(saved.rows.find((r) => r.method.startsWith(method))!.accuracy);
 
-const PHASES: { id: Phase; label: string }[] = [
-  { id: "search", label: "Searching 30 commits" },
-  { id: "found", label: "Guilty commit found" },
-  { id: "fixed", label: "Fix lands" },
-];
-
-/** False without a real GPU: software rendering is too slow to be worth showing. */
-function hasWebGL(): boolean {
-  try {
-    const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
-    gl?.getExtension("WEBGL_lose_context")?.loseContext();
-    return gl !== null;
-  } catch {
-    return false;
-  }
+/** The one action of the page. The same button opens and closes it. */
+export function WatchBisect() {
+  return <Link className="btn" href="/bisect?job=replay">Watch a real bisect<ArrowRight aria-hidden size={20} className="go" /></Link>;
 }
 
 export function Hero() {
-  const [paused, setPaused] = useState(false);
-  const [phase, setPhase] = useState<Phase>("search");
-  const [ready, setReady] = useState(false);
-  const onLost = useCallback(() => setReady(false), []);
-  // The 3D code is heavy, so it loads only once the text is on screen and the browser is idle.
-  useEffect(() => {
-    if (!hasWebGL()) return;
-    const start = () => setReady(true);
-    if (!("requestIdleCallback" in window)) {
-      const timer = setTimeout(start, 300);
-      return () => clearTimeout(timer);
-    }
-    const idle = requestIdleCallback(start, { timeout: 1500 });
-    return () => cancelIdleCallback(idle);
-  }, []);
-
+  const [left, setLeft] = useState(30);
+  const [play, setPlay] = useState(0);
   return (
     <section className="hero">
-      <div className="hero-scene" aria-hidden="true">{ready && <Scene paused={paused} onPhase={setPhase} onLost={onLost} />}</div>
-      <h1>
-        <span>Catch AI regressions</span>
-        <span>before your users do.</span>
-      </h1>
-      <div className="hero-foot">
+      <div className="hero-text">
+        <h1 className="md:heading-2 lg:heading-1">
+          <span>Catch AI regressions</span>
+          <span>before your users do.</span>
+        </h1>
         <div className="hero-pitch">
-          <p>
-            Predict risky AI changes before they ship. Track down the commit behind a performance drop with
-            noise-aware statistical bisection. For teams building LLM apps and agents.
+          <p className="lead">
+            NoiseBisect finds the commit that made your LLM app worse. It measures the noise first, instead of
+            trusting one lucky run.
           </p>
-          <div className="actions">
-            <Link className="btn btn-peach" href="/bisect?job=replay">Explore the live demo</Link>
-            <a className="btn btn-line" href={GITHUB}><GitHubMark />View on GitHub</a>
-          </div>
+          <WatchBisect />
+          <p className="caption-1 text-soft">
+            In {saved.rows[0].trials} simulated searches it named the right commit {accuracy("noisebisect")} of the time.
+            Plain git bisect managed {accuracy("git bisect")}.
+          </p>
         </div>
-        {ready && (
-          <div className="hero-key">
-            <ul aria-label="What the animation shows">
-              {PHASES.map((p) => <li key={p.id} data-phase={p.id} className={p.id === phase ? "on" : ""}>{p.label}</li>)}
-            </ul>
-            <button type="button" className="motion-toggle" onClick={() => setPaused(!paused)} aria-label={paused ? "Play animation" : "Pause animation"}>
-              {paused ? <Play aria-hidden size={18} /> : <Pause aria-hidden size={18} />}
-            </button>
-          </div>
-        )}
+      </div>
+      <History search play={play} onLeft={setLeft} />
+      <div className="hero-foot">
+        <span>30 commits at their real average scores. The scatter and the search steps are illustrative.</span>
+        {left > 1
+          ? <span className="py-2 text-bone">{left} commits under suspicion</span>
+          : (
+            <span className="flex flex-wrap items-center gap-x-6">
+              <span className="text-signal"><code>{story.diff.sha}</code> is guilty</span>
+              <button type="button" className="replay-btn" onClick={() => setPlay(play + 1)}><ArrowClockwise aria-hidden size={16} />Search again</button>
+            </span>
+          )}
       </div>
     </section>
   );

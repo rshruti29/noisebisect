@@ -1,108 +1,102 @@
 "use client";
 
+import { GithubLogo } from "@phosphor-icons/react";
 import { motion, MotionConfig } from "framer-motion";
-import { Menu } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { GITHUB, NAV } from "../lib/links";
+import { ease } from "../lib/motion";
 import { cn } from "../lib/utils";
-import { GitHubMark, Logo } from "./brand";
-import { Button } from "./ui/button";
-import { Sheet, SheetClose, SheetContent, SheetTrigger } from "./ui/sheet";
+import { Logo } from "./brand";
 
 const SECTIONS = NAV.filter((n) => n.href.startsWith("/#")).map((n) => n.href.slice(2));
 
-/** Whether the page has scrolled, and the landing section in the middle of the screen. */
-function useScroll(path: string) {
-  const [scrolled, setScrolled] = useState(false);
+/** The landing section that crosses the middle of the screen. */
+function useSection(path: string) {
   const [section, setSection] = useState("");
   useEffect(() => {
-    const update = () => {
-      setScrolled(scrollY > 12);
-      const inView = SECTIONS.find((id) => {
-        const box = document.getElementById(id)?.getBoundingClientRect();
-        return box && box.top <= innerHeight / 2 && box.bottom > innerHeight / 2;
-      });
-      setSection(inView ?? "");
-    };
-    update();
-    addEventListener("scroll", update, { passive: true });
-    return () => removeEventListener("scroll", update);
+    setSection("");
+    const seen = new IntersectionObserver(
+      (entries) => entries.forEach(({ target, isIntersecting }) =>
+        setSection((s) => (isIntersecting ? target.id : s === target.id ? "" : s))),
+      { rootMargin: "-50% 0px -50% 0px" },
+    );
+    for (const id of SECTIONS) {
+      const el = document.getElementById(id);
+      if (el) seen.observe(el);
+    }
+    return () => seen.disconnect();
   }, [path]);
-  return { scrolled, section };
+  return section;
 }
 
 export function Navbar() {
   const path = usePathname();
-  const { scrolled, section } = useScroll(path);
+  const section = useSection(path);
   const [open, setOpen] = useState(false);
+  const [hovered, setHovered] = useState("");
   const current = path === "/" && section ? `/#${section}` : path;
   const mark = (href: string) => (href === current ? (href.includes("#") ? "location" : "page") : undefined);
+  const lit = hovered || current;
+
+  // The open menu covers the page, so the page behind it must not scroll or take focus.
+  useEffect(() => {
+    if (!open) return;
+    const behind = document.querySelectorAll<HTMLElement>("main, footer");
+    const wide = matchMedia("(min-width: 1024px)");
+    const close = () => setOpen(false);
+    const key = (e: KeyboardEvent) => e.key === "Escape" && close();
+    behind.forEach((el) => (el.inert = true));
+    document.documentElement.style.overflow = "hidden";
+    addEventListener("keydown", key);
+    wide.addEventListener("change", close);
+    return () => {
+      behind.forEach((el) => (el.inert = false));
+      document.documentElement.style.overflow = "";
+      removeEventListener("keydown", key);
+      wide.removeEventListener("change", close);
+    };
+  }, [open]);
 
   return (
-    <header
-      className={cn(
-        "sticky top-0 z-40 border-0 border-b border-solid border-transparent transition-colors duration-300",
-        scrolled && "border-line bg-gunmetal-deep/80 backdrop-blur-xl",
-      )}
-    >
-      <div className="flex h-18 items-center justify-between gap-6 px-(--gut)">
-        <Link href="/" className="flex no-underline" aria-label="NoiseBisect home"><Logo /></Link>
-
-        <div className="hidden items-center gap-6 min-[1121px]:flex">
+    <>
+      <header className="fixed inset-x-4 top-4 z-40 lg:inset-x-0 lg:mx-auto lg:w-fit">
+        <div className="bar">
+          <Link href="/" className="rounded-lg px-2" aria-label="NoiseBisect home" onClick={() => setOpen(false)}><Logo /></Link>
           <MotionConfig reducedMotion="user">
-            <nav aria-label="Main" className="flex items-center gap-1">
+            <nav aria-label="Main" className="hidden lg:flex" onPointerLeave={() => setHovered("")}>
               {NAV.map((n) => (
                 <Link
-                  key={n.href}
-                  href={n.href}
-                  aria-current={mark(n.href)}
-                  className={cn(
-                    "relative rounded-lg px-3 py-2 text-sm whitespace-nowrap no-underline transition-colors hover:text-white",
-                    mark(n.href) ? "text-white" : "text-mint",
-                  )}
+                  key={n.href} href={n.href} aria-current={mark(n.href)} onPointerEnter={() => setHovered(n.href)}
+                  className={cn("title-4 relative rounded-lg px-3 py-2 transition-colors", lit === n.href ? "text-bone" : "text-soft")}
                 >
-                  {n.label}
-                  {mark(n.href) && (
-                    <motion.span
-                      layoutId="nav-active"
-                      transition={{ duration: 0.25, ease: "easeOut" }}
-                      className="absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-peach"
-                    />
-                  )}
+                  {lit === n.href && <motion.span layoutId="nav-pill" transition={{ duration: 0.5, ease }} className="absolute inset-0 rounded-lg bg-strong" />}
+                  <span className="relative">{n.label}</span>
                 </Link>
               ))}
             </nav>
           </MotionConfig>
-          <Button asChild variant="glass"><a href={GITHUB}><GitHubMark />GitHub</a></Button>
+          <a className="btn hidden! lg:inline-flex!" href={GITHUB}><GithubLogo aria-hidden size={20} />GitHub</a>
+          <button type="button" className="toggle lg:hidden" aria-expanded={open} aria-controls="menu" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen(!open)}>
+            <i /><i />
+          </button>
         </div>
-
-        <Sheet open={open} onOpenChange={setOpen}>
-          <SheetTrigger asChild>
-            <Button variant="glass" size="icon" aria-label="Open menu" className="min-[1121px]:hidden"><Menu aria-hidden size={20} /></Button>
-          </SheetTrigger>
-          <SheetContent title="Menu">
-            <nav aria-label="Main" className="flex flex-col">
-              {NAV.map((n) => (
-                <SheetClose asChild key={n.href}>
-                  <Link
-                    href={n.href}
-                    aria-current={mark(n.href)}
-                    className={cn(
-                      "border-0 border-b border-solid border-line py-3.5 text-lg no-underline",
-                      mark(n.href) ? "text-peach" : "text-ink",
-                    )}
-                  >
-                    {n.label}
-                  </Link>
-                </SheetClose>
-              ))}
-            </nav>
-            <Button asChild size="lg"><a href={GITHUB}><GitHubMark />View on GitHub</a></Button>
-          </SheetContent>
-        </Sheet>
-      </div>
-    </header>
+      </header>
+      {open && (
+        <nav id="menu" aria-label="Main" className="menu" data-lenis-prevent>
+          <ul className="grid gap-2">
+            {NAV.map((n, i) => (
+              <li key={n.href} style={{ animationDelay: `${i * 60}ms` }}>
+                <Link href={n.href} aria-current={mark(n.href)} onClick={() => setOpen(false)} className={cn("heading-4 block py-2", mark(n.href) ? "text-bone" : "text-soft")}>
+                  {n.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <a className="btn" href={GITHUB}><GithubLogo aria-hidden size={20} />See the code on GitHub</a>
+        </nav>
+      )}
+    </>
   );
 }

@@ -6,6 +6,7 @@ import { percent } from "../../lib/bisect";
 import { onView, rise, stagger } from "../../lib/motion";
 import { noiseSummary } from "../../lib/noise";
 import { Loading, Skeleton } from "../ui/skeleton";
+import { Head } from "./head";
 
 type Scores = NonNullable<Benchmarks["noise_scores"]>;
 
@@ -19,11 +20,9 @@ function Field({ scores: { good, culprit } }: { scores: Scores }) {
   const label = (name: string, xs: number[]) => `${name}: ${xs.map((s) => percent(s, 1)).join(", ")}.`;
   return (
     <>
-      <div className="panel field reveal" role="img" aria-label={`${label("Last good commit", good)} ${label("Guilty commit", culprit)}`}>
-        <div className="field-band" style={{ bottom: up(mean - std), height: `${((2 * std) / (high - low)) * 100}%` }}>
-          <span>Normal noise, ±{(std * 100).toFixed(1)} points</span>
-        </div>
-        <div className="field-mean" style={{ bottom: up(mean) }}><span>Good average {percent(mean, 1)}</span></div>
+      <div className="panel field" role="img" aria-label={`${label("Last good commit", good)} ${label("Guilty commit", culprit)}`}>
+        <div className="field-band" style={{ bottom: up(mean - std), height: `${((2 * std) / (high - low)) * 100}%` }} />
+        <div className="field-mean" style={{ bottom: up(mean) }} />
         {[{ name: "Last good commit", xs: good, bad: false }, { name: "Guilty commit", xs: culprit, bad: true }].map(({ name, xs, bad }) => (
           <motion.div key={name} {...onView} variants={stagger} className={bad ? "field-half bad" : "field-half"}>
             <h3>{name}</h3>
@@ -41,7 +40,10 @@ function Field({ scores: { good, culprit } }: { scores: Scores }) {
           </motion.div>
         ))}
       </div>
-      <motion.div {...onView} variants={rise} className="problem-punch">
+      <p className="muted mt-3">
+        Dashed line: good average, {percent(mean, 1)}. Shaded: normal noise, ±{(std * 100).toFixed(1)} points.
+      </p>
+      <motion.div {...onView} variants={rise} className="punch">
         <strong className="num">{lucky} of {culprit.length}</strong>
         <p>
           runs of the guilty commit (ringed) beat the good commit&apos;s average. Plain <code>git bisect</code> trusts one
@@ -54,14 +56,12 @@ function Field({ scores: { good, culprit } }: { scores: Scores }) {
 
 export function Problem({ bench, error }: { bench: Benchmarks | null; error: string }) {
   return (
-    <section className="chapter">
-      <motion.div {...onView} variants={stagger} className="head">
-        <motion.h2 variants={rise}>AI quality can regress without throwing an error.</motion.h2>
-        <motion.p variants={rise} className="lead">
-          Prompts, tools and models change every week. A worse answer still looks like success, and the score moves by
-          itself. Here is one agent, same tests, run again and again.
-        </motion.p>
-      </motion.div>
+    <section className="chapter duo">
+      <Head title="AI quality can drop without throwing an error">
+        Prompts, tools and models change every week. A worse answer still looks like success, and the score moves by
+        itself. Here is one agent, same tests, run again and again.
+      </Head>
+      <div>
       {bench?.noise_scores
         ? <Field scores={bench.noise_scores} />
         : error || bench
@@ -71,6 +71,7 @@ export function Problem({ bench, error }: { bench: Benchmarks | null; error: str
               {Array.from({ length: 12 }, (_, i) => <Skeleton key={i} className="size-6 rounded-full" />)}
             </Loading>
           )}
+      </div>
     </section>
   );
 }
