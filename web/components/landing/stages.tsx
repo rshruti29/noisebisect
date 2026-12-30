@@ -49,6 +49,22 @@ export function Predict({ review, error }: Props) {
   );
 }
 
+/** One column per commit: its height is the suspicion, the marks below it are the eval runs. */
+export function Columns({ view }: { view: View }) {
+  const guilty = view.job?.report?.culprit;
+  const most = Math.max(8, ...view.scores.map((s) => s.length));
+  return (
+    <ol className="columns" aria-label="Suspicion of each commit, oldest first">
+      {view.commits.map((c, i) => (
+        <li key={c.sha} className={i === guilty ? "guilty" : i === view.testing ? "trial" : ""} title={`${c.sha.slice(0, 7)} ${c.message}: ${percent(view.suspicion[i], 1)} suspicion, ${view.scores[i].length} runs`}>
+          <span className="shaft"><i style={{ transform: `scaleY(${Math.max(view.suspicion[i], 0.012)})` }} /></span>
+          <span className="runs">{Array.from({ length: most }, (_, r) => <b key={r} className={r < view.scores[i].length ? "on" : ""} />)}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** 02: scrolling plays the recorded search. Every column, run and percentage comes from the recording. */
 export function Bisect() {
   const track = useRef<HTMLElement>(null);
@@ -77,7 +93,6 @@ export function Bisect() {
   const report = view?.job?.report;
   const guilty = report?.culprit;
   const top = view ? Math.max(...view.suspicion) : 0;
-  const most = view ? Math.max(8, ...view.scores.map((s) => s.length)) : 8;
   const shown = view && (guilty ?? view.testing);
   return (
     <section ref={track} className="chapter bisect">
@@ -93,14 +108,7 @@ export function Bisect() {
                 <><code>{view.commits[shown].sha.slice(0, 7)}</code> {guilty != null ? "is guilty" : "on trial"}, “{view.commits[shown].message}”</>
               ) : view.noise ? view.log[view.log.length - 1] : "Measuring the noise on the first and last commit"}
             </p>
-            <ol className="columns" aria-label="Suspicion of each commit, oldest first">
-              {view.commits.map((c, i) => (
-                <li key={c.sha} className={i === guilty ? "guilty" : i === view.testing ? "trial" : ""} title={`${c.sha.slice(0, 7)} ${c.message}: ${percent(view.suspicion[i], 1)} suspicion, ${view.scores[i].length} runs`}>
-                  <span className="shaft"><i style={{ transform: `scaleY(${Math.max(view.suspicion[i], 0.012)})` }} /></span>
-                  <span className="runs">{Array.from({ length: most }, (_, r) => <b key={r} className={r < view.scores[i].length ? "on" : ""} />)}</span>
-                </li>
-              ))}
-            </ol>
+            <Columns view={view} />
             <div className="readout"><dl>
               <div><dt>Top suspect</dt><dd>{percent(top)}</dd></div>
               <div><dt>Eval runs used</dt><dd>{view.runsUsed}</dd></div>
@@ -120,7 +128,7 @@ export function Bisect() {
   );
 }
 
-function Runs({ name, scores, tone }: { name: string; scores: number[]; tone: string }) {
+export function Runs({ name, scores, tone }: { name: string; scores: number[]; tone: string }) {
   return (
     <div className={`fix-runs ${tone}`}>
       <strong>{percent(mean(scores))}</strong>

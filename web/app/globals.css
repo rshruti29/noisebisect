@@ -48,10 +48,6 @@
   a { color: #c4b5fd; }
   main a { text-decoration: underline; }
   main { padding: 1rem var(--gut); }
-  /* Pages not yet redesigned rely on the browser's own spacing, which Tailwind removes. */
-  main :where(h1, h2, h3, p, ul, ol, dl, dd, pre) {
-    margin: revert; padding: revert; font-size: revert; font-weight: revert; list-style: revert;
-  }
   @media (prefers-reduced-motion: no-preference) {
     html { scroll-behavior: smooth; }
   }
@@ -81,27 +77,14 @@
   h1 { font-size: 2rem; letter-spacing: -0.02em; line-height: 1.15; }
   h2 { font-size: 1.25rem; }
   h3 { font-size: 1rem; }
-  .card h2, .card h3 { margin-top: 0; }
   .muted { color: var(--muted); font-size: 0.9rem; }
   .error { color: var(--bad); }
   .error:empty { display: none; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 1.25rem; margin: 0 0 1rem; min-width: 0; }
-  .tiles, .steps, .grid2 { display: grid; gap: 1rem; padding: 0; list-style: none; margin: 0 0 1rem; }
-  .tiles { grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
-  .steps { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
-  .grid2 { grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr)); }
-  .tiles .card, .steps .card, .grid2 .card { margin: 0; }
-  .tiles strong { display: block; font-size: 1.8rem; font-weight: 600; }
-  .tiles span { color: var(--muted); font-size: 0.9rem; }
-  .row { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: center; margin-bottom: 1rem; }
-  form .row input { flex: 1 1 14rem; }
   input, button, .button { font: inherit; border-radius: 10px; padding: 0.5rem 0.9rem; }
   input { color: var(--text); background: var(--bg); border: 1px solid #6f827d; }
   input[type="number"] { width: 6.5rem; }
   button, .button { color: #fff; background: var(--button); border: 1px solid transparent; cursor: pointer; text-decoration: none; display: inline-block; }
   button:disabled { opacity: 0.6; cursor: default; }
-  .chip { background: transparent; border-color: #6f827d; }
-  .chip[aria-pressed="true"] { background: var(--button); }
   :focus-visible { outline: 3px solid #b79cff; outline-offset: 2px; }
   code, pre { font-family: var(--font-mono); font-size: 0.9em; }
   pre { white-space: pre-wrap; background: var(--bg); border-radius: 10px; padding: 0.9rem; }
@@ -110,13 +93,6 @@
   table { margin-bottom: 1.25rem; border-collapse: collapse; width: 100%; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
   th, td { text-align: left; padding: 0.4rem 0.6rem 0.4rem 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
   summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; margin-top: 0.75rem; }
-
-  .timeline { display: flex; gap: 2px; height: 11rem; padding: 0; margin: 1rem 0 0; list-style: none; border-bottom: 1px solid var(--border); }
-  .timeline li { flex: 1; display: flex; align-items: end; justify-content: center; border-radius: 4px 4px 0 0; }
-  .timeline i { width: 100%; max-width: 24px; background: var(--accent); border-radius: 4px 4px 0 0; transition: height 0.25s; }
-  .timeline .testing, .timeline li:hover { background: #ffffff14; }
-  .timeline .culprit i { background: var(--bad); }
-  .log { margin: 0; padding-left: 1.5rem; font-size: 0.9rem; }
 
   .bars { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.8rem; font-size: 0.9rem; }
   .bars .track { display: flex; align-items: center; gap: 0.5rem; padding-right: 3rem; }
@@ -133,5 +109,4 @@
   .bad .mark { fill: var(--bad); }
   .quiet .mark { opacity: 0; }
   .dot:hover .mark { opacity: 1; stroke: var(--text); }
-  @media (prefers-reduced-motion: reduce) { .timeline i { transition: none; } }
 }

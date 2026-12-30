@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { Runs } from "../../components/landing/stages";
+import { Page } from "../../components/page";
 import { Loading, Skeleton } from "../../components/ui/skeleton";
 import { API, DEMO, useApi, type Review } from "../../lib/api";
 import { percent } from "../../lib/bisect";
@@ -47,10 +49,10 @@ function Chat({ reviewId }: { reviewId: string }) {
 
   return (
     <form onSubmit={send}>
-      <h3>Ask about this change</h3>
-      <div className="row">
+      <h2>Ask about this change</h2>
+      <div className="ask">
         <input aria-label="Question" required maxLength={4000} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Why is this risky?" />
-        <button disabled={busy}>{busy ? "Thinking…" : "Ask"}</button>
+        <button className="btn btn-peach" disabled={busy}>{busy ? "Thinking…" : "Ask"}</button>
       </div>
       {DEMO && <p className="muted">Answers come from an AI model hosted by Groq and can be wrong. Do not enter private information.</p>}
       <p aria-live="polite" className="answer">{answer}</p>
@@ -58,33 +60,60 @@ function Chat({ reviewId }: { reviewId: string }) {
   );
 }
 
-function Detail({ review: r }: { review: Review }) {
+function Summary({ review: r }: { review: Review }) {
   return (
-    <article className="card">
-      <h2>{r.tool || r.path} <code>{r.id.slice(0, 7)}</code></h2>
-      <p className="muted">{r.path} · regression risk {r.risk === null ? "not yet measured" : percent(r.risk)}</p>
-      <p>{r.explanation}</p>
-      {r.reasons.length > 0 && <ul>{r.reasons.map((x) => <li key={x}>{x}</li>)}</ul>}
-      <h3>{r.fix ? (r.fix.kind === "rewrite" ? "Verified fix: new wording" : "Verified fix: restore the old text") : "No verified fix found"}</h3>
-      {r.fix && <pre>{r.fix.snippet}</pre>}
+    <div className="summary">
+      <div>
+        <h2>{r.tool || r.path}</h2>
+        <p className="muted"><code>{r.id.slice(0, 7)}</code> · {r.path}</p>
+        <p>{r.explanation}</p>
+      </div>
+      <div className="verdict-glass">
+        <strong>{r.risk === null ? "—" : percent(r.risk)}</strong>
+        <div>
+          <div className="meter" aria-hidden="true"><i style={{ width: percent(r.risk ?? 0) }} /></div>
+          <p>regression risk{r.risk === null && ", not yet measured"}</p>
+          {r.reasons.length > 0 && <ul>{r.reasons.map((x) => <li key={x}>{x}</li>)}</ul>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Fix({ review: r }: { review: Review }) {
+  const proof = r.trials.find((t) => t.verified);
+  const rewrite = r.fix?.kind === "rewrite";
+  return (
+    <section className={r.trials.length > 0 ? "chapter fix" : "chapter fix alone"}>
+      <div className="fix-text">
+        <h2>{r.fix ? (rewrite ? "Verified fix: new wording" : "Verified fix: restore the old text") : "No verified fix found"}</h2>
+        {r.fix && <p className="mended">{r.fix.snippet}</p>}
+      </div>
       {r.trials.length > 0 && (
-        <table>
-          <thead><tr><th>Fix tried</th><th>Change in score</th><th>p-value</th><th>Runs</th><th>Verified</th></tr></thead>
-          <tbody>
-            {r.trials.map((t) => (
-              <tr key={t.kind}>
-                <td>{t.kind}</td>
-                <td>{t.gain >= 0 ? "+" : ""}{(t.gain * 100).toFixed(1)} points</td>
-                <td>{t.p.toFixed(3)}</td>
-                <td>{t.scores.length}</td>
-                <td>{t.verified ? "yes" : "no"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="fix-proof">
+          {proof && r.broken_scores.length > 0 && (
+            <div className="fix-pair">
+              <Runs name="before the fix" scores={r.broken_scores} tone="broken" />
+              <Runs name="with the fix" scores={proof.scores} tone="healed" />
+            </div>
+          )}
+          <table>
+            <thead><tr><th>Fix tried</th><th>Change in score</th><th>p-value</th><th>Runs</th><th>Verified</th></tr></thead>
+            <tbody>
+              {r.trials.map((t) => (
+                <tr key={t.kind}>
+                  <td>{t.kind}</td>
+                  <td>{t.gain >= 0 ? "+" : ""}{(t.gain * 100).toFixed(1)} points</td>
+                  <td>{t.p.toFixed(3)}</td>
+                  <td>{t.scores.length}</td>
+                  <td>{t.verified ? "yes" : "no"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
-      <Chat key={r.id} reviewId={r.id} />
-    </article>
+    </section>
   );
 }
 
@@ -94,26 +123,30 @@ export default function Reviews() {
   useEffect(() => setPicked(new URLSearchParams(location.search).get("id") ?? ""), []);
   const current = data?.find((r) => r.id === picked) ?? data?.[0];
   return (
-    <>
-      <h1>Commit reviews</h1>
-      {error && <p role="alert" className="error">{error}</p>}
-      {!data && !error && (
-        <Loading label="Loading reviews" className="card grid gap-4">
-          <Skeleton className="h-7 w-56" /><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-4/5" />
-          <Skeleton className="h-20 w-full" /><Skeleton className="h-11 w-full" />
-        </Loading>
-      )}
-      {data?.length === 0 && <p>No reviews yet. Make one with <code>noisebisect review --commit SHA</code>.</p>}
-      {data && data.length > 1 && (
-        <div className="row">
-          {data.map((r) => (
-            <button key={r.id} className="chip" aria-pressed={r === current} onClick={() => setPicked(r.id)}>
-              {r.tool || r.path} {r.id.slice(0, 7)}
-            </button>
-          ))}
-        </div>
-      )}
-      {current && <Detail review={current} />}
-    </>
+    <Page>
+      <section className="chapter violet">
+        <h1>Commit reviews</h1>
+        {error && <p role="alert" className="error mt-8!">{error}</p>}
+        {!data && !error && (
+          <Loading label="Loading reviews" className="summary">
+            <div className="grid gap-4"><Skeleton className="h-14 w-3/4" /><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-4/5" /></div>
+            <Skeleton className="h-48 w-full" />
+          </Loading>
+        )}
+        {data?.length === 0 && <p className="mt-8!">No reviews yet. Make one with <code>noisebisect review --commit SHA</code>.</p>}
+        {data && data.length > 1 && (
+          <div className="picks">
+            {data.map((r) => (
+              <button key={r.id} className="btn btn-line" aria-pressed={r === current} onClick={() => setPicked(r.id)}>
+                {r.tool || r.path} {r.id.slice(0, 7)}
+              </button>
+            ))}
+          </div>
+        )}
+        {current && <Summary review={current} />}
+      </section>
+      {current && <Fix key={`fix-${current.id}`} review={current} />}
+      {current && <section className="chapter teal"><Chat key={current.id} reviewId={current.id} /></section>}
+    </Page>
   );
 }
