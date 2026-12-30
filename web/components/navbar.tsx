@@ -47,10 +47,10 @@ export function Navbar() {
         scrolled && "border-line bg-gunmetal-deep/80 backdrop-blur-xl",
       )}
     >
-      <div className="mx-auto flex h-18 max-w-(--page) items-center justify-between gap-6 px-5">
+      <div className="flex h-18 items-center justify-between gap-6 px-(--gut)">
         <Link href="/" className="flex no-underline" aria-label="NoiseBisect home"><Logo /></Link>
 
-        <div className="hidden items-center gap-6 lg:flex">
+        <div className="hidden items-center gap-6 min-[1121px]:flex">
           <MotionConfig reducedMotion="user">
             <nav aria-label="Main" className="flex items-center gap-1">
               {NAV.map((n) => (
@@ -59,8 +59,8 @@ export function Navbar() {
                   href={n.href}
                   aria-current={mark(n.href)}
                   className={cn(
-                    "relative rounded-lg px-3 py-2 text-sm no-underline transition-colors hover:text-ink",
-                    mark(n.href) ? "text-ink" : "text-soft",
+                    "relative rounded-lg px-3 py-2 text-sm whitespace-nowrap no-underline transition-colors hover:text-white",
+                    mark(n.href) ? "text-white" : "text-mint",
                   )}
                 >
                   {n.label}
@@ -80,7 +80,7 @@ export function Navbar() {
 
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>
-            <Button variant="glass" size="icon" aria-label="Open menu" className="lg:hidden"><Menu aria-hidden size={20} /></Button>
+            <Button variant="glass" size="icon" aria-label="Open menu" className="min-[1121px]:hidden"><Menu aria-hidden size={20} /></Button>
           </SheetTrigger>
           <SheetContent title="Menu">
             <nav aria-label="Main" className="flex flex-col">

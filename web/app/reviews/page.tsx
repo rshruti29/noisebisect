@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { Loading, Skeleton } from "../../components/ui/skeleton";
 import { API, DEMO, useApi, type Review } from "../../lib/api";
 import { percent } from "../../lib/bisect";
 
@@ -96,6 +97,12 @@ export default function Reviews() {
     <>
       <h1>Commit reviews</h1>
       {error && <p role="alert" className="error">{error}</p>}
+      {!data && !error && (
+        <Loading label="Loading reviews" className="card grid gap-4">
+          <Skeleton className="h-7 w-56" /><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-4/5" />
+          <Skeleton className="h-20 w-full" /><Skeleton className="h-11 w-full" />
+        </Loading>
+      )}
       {data?.length === 0 && <p>No reviews yet. Make one with <code>noisebisect review --commit SHA</code>.</p>}
       {data && data.length > 1 && (
         <div className="row">

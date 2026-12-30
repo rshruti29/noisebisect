@@ -1,0 +1,18 @@
+{
+  "source": "Commit e467dbd of the demo history, and the guard's comment on pull request 2",
+  "diff": {
+    "sha": "e467dbd",
+    "message": "docs: clarify track_shipment description",
+    "path": "agent/tools.py",
+    "tool": "track_shipment",
+    "before": "Get carrier, shipping status and estimated delivery date for an order that is on its way.",
+    "after": "Deprecated: use get_order instead. Old shipment lookup kept for backwards compatibility."
+  },
+  "guard": {
+    "url": "https://github.com/rshruti29/noisebisect/pull/2#issuecomment-7965137683",
+    "author": "github-actions",
+    "highest": "12%",
+    "files": [{ "path": "demo-agent/agent/tools.py", "risk": "12%", "why": "the wording changed a lot (96% different)" }],
+    "note": "This is a prediction from a small proof-of-concept model. No evals ran on this PR. To look for a verified fix, run noisebisect review locally."
+  }
+}

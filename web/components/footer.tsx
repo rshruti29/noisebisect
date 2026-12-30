@@ -36,7 +36,7 @@ const link = "text-soft no-underline transition-colors hover:text-ink";
 export function Footer() {
   return (
     <footer className="relative mt-24 border-0 border-t border-solid border-line bg-linear-to-b from-gunmetal/50 to-gunmetal-deep">
-      <div className="mx-auto max-w-(--page) px-5">
+      <div className="px-(--gut)">
         <div className="grid gap-12 py-16 lg:grid-cols-[5fr_7fr]">
           <div className="max-w-sm">
             <Logo />

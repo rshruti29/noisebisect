@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import { Loading, Skeleton } from "../../components/ui/skeleton";
 import { DEMO, request, useApi, WS, type Review } from "../../lib/api";
 import { applyEvent, initialView, percent, replayDelay, type BisectEvent, type Job, type Recording, type View } from "../../lib/bisect";
 
@@ -134,6 +135,11 @@ export default function BisectPage() {
         </p>
       )}
       <p role="alert" className="error">{error || view?.job?.error}</p>
+      {jobId && !view && !error && (
+        <Loading label="Loading the bisect" className="grid gap-4">
+          <Skeleton className="h-16 rounded-2xl" /><Skeleton className="h-72 rounded-2xl" />
+        </Loading>
+      )}
       {view && (
         <>
           <p role="status" className="card verdict">

@@ -1,6 +1,7 @@
 "use client";
 
 import { Bars, Plot } from "../../components/charts";
+import { Loading, Skeleton } from "../../components/ui/skeleton";
 import { useApi, type Benchmarks, type ModelReport } from "../../lib/api";
 import { percent } from "../../lib/bisect";
 
@@ -90,6 +91,16 @@ function Model({ m }: { m: ModelReport }) {
   );
 }
 
+function Placeholder({ label }: { label: string }) {
+  return (
+    <Loading label={label} className="grid gap-4 sm:grid-cols-2">
+      <Skeleton className="h-64 rounded-2xl" />
+      <Skeleton className="h-64 rounded-2xl" />
+      <Skeleton className="h-80 rounded-2xl sm:col-span-2" />
+    </Loading>
+  );
+}
+
 export default function Results() {
   const bench = useApi<Benchmarks>("/api/benchmarks");
   const model = useApi<ModelReport>("/api/model/metrics");
@@ -97,9 +108,9 @@ export default function Results() {
     <>
       <h1>Results</h1>
       <h2>Bisect benchmark</h2>
-      {bench.data ? <Bench b={bench.data} /> : <p>{bench.error || "Loading…"}</p>}
+      {bench.data ? <Bench b={bench.data} /> : bench.error ? <p>{bench.error}</p> : <Placeholder label="Loading the benchmark" />}
       <h2>Risk model</h2>
-      {model.data ? <Model m={model.data} /> : <p>{model.error || "Loading…"}</p>}
+      {model.data ? <Model m={model.data} /> : model.error ? <p>{model.error}</p> : <Placeholder label="Loading the model scores" />}
     </>
   );
 }

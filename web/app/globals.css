@@ -20,7 +20,8 @@
 
 :root {
   color-scheme: dark;
-  --page: 76rem;
+  /* Space at both sides of every page. Content stops growing at 100rem. */
+  --gut: max(clamp(1.25rem, 5.5vw, 6.5rem), calc((100vw - 100rem) / 2));
   --bg: #080a0d;
   --card: #111819;
   --border: var(--color-line);
@@ -46,7 +47,7 @@
   }
   a { color: #c4b5fd; }
   main a { text-decoration: underline; }
-  main { max-width: var(--page); margin: auto; padding: 1rem 1.25rem; }
+  main { padding: 1rem var(--gut); }
   /* Pages not yet redesigned rely on the browser's own spacing, which Tailwind removes. */
   main :where(h1, h2, h3, p, ul, ol, dl, dd, pre) {
     margin: revert; padding: revert; font-size: revert; font-weight: revert; list-style: revert;
@@ -59,9 +60,18 @@
 .skip { position: absolute; left: 1rem; top: -4rem; z-index: 60; padding: 0.6rem 1rem; border-radius: 10px; background: var(--button); color: #fff; }
 .skip:focus { top: 1rem; }
 
+/* Loading placeholder, tinted by the text colour around it. */
+.skeleton { position: relative; overflow: hidden; background: color-mix(in srgb, currentColor 13%, transparent); }
+.skeleton::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, currentColor 20%, transparent), transparent);
+}
+
+@keyframes shimmer { to { transform: translateX(100%); } }
 @keyframes sheet-in { from { transform: translateX(100%); } }
 @keyframes fade-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
+  .skeleton::after { animation: shimmer 1.4s ease-in-out infinite; }
   .sheet { animation: sheet-in 0.25s ease-out; }
   .sheet-overlay { animation: fade-in 0.2s; }
 }

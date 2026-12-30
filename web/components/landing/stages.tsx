@@ -1,0 +1,168 @@
+"use client";
+
+import { motion, useMotionValueEvent, useScroll } from "framer-motion";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { request, type Review } from "../../lib/api";
+import { applyEvent, initialView, percent, type Recording, type View } from "../../lib/bisect";
+import { onView, rise, stagger } from "../../lib/motion";
+import story from "../../public/story.json";
+import { Loading, Skeleton } from "../ui/skeleton";
+
+const { diff } = story;
+const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+
+type Props = { review?: Review; error: string };
+
+/** 01: the real guilty diff, with the risk the model gave it. */
+export function Predict({ review, error }: Props) {
+  const risk = review?.risk;
+  return (
+    <section className="chapter predict">
+      <motion.div {...onView} variants={stagger} className="predict-head">
+        <motion.h2 variants={rise}><span className="no">01</span>Predict</motion.h2>
+        <motion.p variants={rise}>
+          A small model scores every prompt, tool and config change before anything runs. It makes no LLM calls, so
+          asking is free.
+        </motion.p>
+      </motion.div>
+      <figure className="slab">
+        <figcaption><code>{diff.sha}</code> {diff.message}<span>{diff.path}</span></figcaption>
+        <pre>
+          <span className="ctx">{`"${diff.tool}",`}</span>
+          <del>{`"${diff.before}",`}</del>
+          <ins>{`"${diff.after}",`}</ins>
+        </pre>
+      </figure>
+      <motion.div {...onView} variants={rise} className="verdict-glass">
+        {review || error ? <strong>{risk != null ? percent(risk) : "—"}</strong> : <Loading label="Loading risk"><Skeleton className="h-24 w-44" /></Loading>}
+        <div>
+          <div className="meter" aria-hidden="true"><i style={{ width: percent(risk ?? 0) }} /></div>
+          <p>
+            predicted risk{review && review.reasons.length > 0 && <>, because {review.reasons.join(", ")}</>}.
+            {risk != null && risk < 0.5 && <> <b>The model missed this one.</b> That is why there is a step two.</>}
+            {error && ` ${error}`}
+          </p>
+        </div>
+      </motion.div>
+    </section>
+  );
+}
+
+/** 02: scrolling plays the recorded search. Every column, run and percentage comes from the recording. */
+export function Bisect() {
+  const track = useRef<HTMLElement>(null);
+  const [recording, setRecording] = useState<Recording | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    request<Recording>("/replay.json", undefined, "").then(setRecording, () => setFailed(true));
+  }, []);
+
+  const views = useMemo(() => {
+    if (!recording) return [];
+    const all: View[] = [initialView(recording.job.commits)];
+    for (const e of recording.events) all.push(applyEvent(all[all.length - 1], e));
+    all.push(applyEvent(all[all.length - 1], { seq: recording.events.length, event: "closed", data: recording.job }));
+    return all;
+  }, [recording]);
+
+  const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
+  // The last tenth of the scroll holds the result still, so it can be read.
+  const toStep = (p: number) => Math.min(views.length - 1, Math.max(0, Math.floor((p / 0.9) * views.length)));
+  useMotionValueEvent(scrollYProgress, "change", (p) => setStep(toStep(p)));
+  useEffect(() => setStep(toStep(scrollYProgress.get())), [views]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const view = views[Math.min(step, views.length - 1)];
+  const report = view?.job?.report;
+  const guilty = report?.culprit;
+  const top = view ? Math.max(...view.suspicion) : 0;
+  const most = view ? Math.max(8, ...view.scores.map((s) => s.length)) : 8;
+  const shown = view && (guilty ?? view.testing);
+  return (
+    <section ref={track} className="chapter bisect">
+      <div className="bisect-pin">
+        <div className="bisect-head">
+          <h2><span className="no">02</span>Bisect</h2>
+          <p>First it checks that the drop is real. Then it repeats runs only where it is unsure. Scroll to play a real search.</p>
+        </div>
+        {view ? (
+          <>
+            <p className={guilty != null ? "bisect-now done" : "bisect-now"}>
+              {shown != null ? (
+                <><code>{view.commits[shown].sha.slice(0, 7)}</code> {guilty != null ? "is guilty" : "on trial"}, “{view.commits[shown].message}”</>
+              ) : view.noise ? view.log[view.log.length - 1] : "Measuring the noise on the first and last commit"}
+            </p>
+            <ol className="columns" aria-label="Suspicion of each commit, oldest first">
+              {view.commits.map((c, i) => (
+                <li key={c.sha} className={i === guilty ? "guilty" : i === view.testing ? "trial" : ""} title={`${c.sha.slice(0, 7)} ${c.message}: ${percent(view.suspicion[i], 1)} suspicion, ${view.scores[i].length} runs`}>
+                  <span className="shaft"><i style={{ transform: `scaleY(${Math.max(view.suspicion[i], 0.012)})` }} /></span>
+                  <span className="runs">{Array.from({ length: most }, (_, r) => <b key={r} className={r < view.scores[i].length ? "on" : ""} />)}</span>
+                </li>
+              ))}
+            </ol>
+            <div className="readout"><dl>
+              <div><dt>Top suspect</dt><dd>{percent(top)}</dd></div>
+              <div><dt>Eval runs used</dt><dd>{view.runsUsed}</dd></div>
+              <div><dt>Noise</dt><dd>{view.noise ? `±${(view.noise.good_std * 100).toFixed(1)}` : "—"}</dd></div>
+              <div><dt>Drop</dt><dd>{view.noise ? `${(view.noise.drop * 100).toFixed(1)} pts` : "—"}</dd></div>
+              </dl>
+              <Link className="btn btn-cyan" href="/bisect?job=replay">Open the full replay</Link>
+            </div>
+          </>
+        ) : failed ? <p className="note">The recording could not be loaded.</p> : (
+          <Loading label="Loading the recorded bisect" className="grid flex-1 content-end gap-6 pb-10">
+            <Skeleton className="h-7 w-2/3" /><Skeleton className="h-[34vh] w-full" /><Skeleton className="h-16 w-1/2" />
+          </Loading>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Runs({ name, scores, tone }: { name: string; scores: number[]; tone: string }) {
+  return (
+    <div className={`fix-runs ${tone}`}>
+      <strong>{percent(mean(scores))}</strong>
+      <span>{name}</span>
+      <div aria-label={`Runs: ${scores.map((s) => percent(s)).join(", ")}`} role="img">
+        {scores.map((s, i) => (
+          <motion.i key={i} initial={{ scaleY: 0 }} whileInView={{ scaleY: 1 }} viewport={{ once: true }} transition={{ delay: i * 0.07, duration: 0.6 }} style={{ height: percent(s) }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** 03: the guilty wording is struck out and the verified wording replaces it. */
+export function Fix({ review, error }: Props) {
+  const trial = review?.trials.find((t) => t.verified);
+  return (
+    <section className="chapter fix">
+      <motion.div {...onView} variants={stagger} className="fix-text">
+        <motion.h2 variants={rise}><span className="no">03</span>Fix</motion.h2>
+        <motion.p variants={rise} className="struck"><s>{diff.after}</s></motion.p>
+        {review ? (
+          <motion.p variants={rise} className="mended">{review.fix ? review.fix.snippet : "No fix passed the check."}</motion.p>
+        ) : error ? <p className="note">{error}</p> : (
+          <Loading label="Loading the fix" className="grid gap-3"><Skeleton className="h-9 w-full" /><Skeleton className="h-9 w-11/12" /><Skeleton className="h-9 w-2/3" /></Loading>
+        )}
+      </motion.div>
+      <div className="fix-proof">
+        {review && trial && (
+          <>
+            <div className="fix-pair">
+              <Runs name="with the guilty wording" scores={review.broken_scores} tone="broken" />
+              <Runs name="with the new wording" scores={trial.scores} tone="healed" />
+            </div>
+            <p>
+              A bot drafts the smallest edit, then real evals decide. Average score on the related test cases,{" "}
+              {trial.scores.length} runs each, p = {trial.p.toFixed(3)}. <Link href="/reviews">Read the review</Link>
+            </p>
+          </>
+        )}
+        {!review && !error && <Loading label="Loading the proof"><Skeleton className="h-72 w-full" /></Loading>}
+      </div>
+    </section>
+  );
+}

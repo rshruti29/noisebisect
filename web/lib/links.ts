@@ -5,6 +5,7 @@ export const NAV = [
   { label: "Overview", href: "/" },
   { label: "How it works", href: "/#how" },
   { label: "Live demo", href: "/bisect" },
+  { label: "Features", href: "/#features" },
   { label: "Reviews", href: "/reviews" },
   { label: "Results", href: "/model" },
   { label: "Technology", href: "/#technology" },
