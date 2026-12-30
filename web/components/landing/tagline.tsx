@@ -14,7 +14,7 @@ export function Tagline() {
   useMotionValueEvent(scrollYProgress, "change", (p) => setLit(Math.round(p * WORDS.length)));
   return (
     <section className="chapter tagline">
-      <div className="tile deep dusk"><p ref={box}>{WORDS.map((w, i) => <span key={i} className={cn(i < lit && "on")}>{w} </span>)}</p></div>
+      <p ref={box}>{WORDS.map((w, i) => <span key={i} className={cn(i < lit && "on")}>{w} </span>)}</p>
     </section>
   );
 }

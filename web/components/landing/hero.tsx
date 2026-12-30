@@ -6,7 +6,6 @@ import { useCallback, useState } from "react";
 import { percent } from "../../lib/bisect";
 import saved from "../../public/demo/benchmarks.json";
 import story from "../../public/story.json";
-import { cn } from "../../lib/utils";
 import { History } from "../history";
 import { Facts } from "./head";
 
@@ -37,27 +36,23 @@ export function Hero() {
           </p>
           <WatchBisect />
         </div>
-        <div className="tile deep watch">
-          <div className="watch-top">
-            <div>
-              <strong className={cn("num", found && "text-signal-ink")}>{found ? "Found it" : `${hi - lo + 1} commits`}</strong>
-              <p>{found ? <><code>{story.diff.sha}</code> made the score drop</> : "still under suspicion"}</p>
-            </div>
-            {found && <button type="button" className="replay-btn" onClick={() => setPlay(play + 1)}><ArrowClockwise aria-hidden size={16} />Search again</button>}
-          </div>
-          <div className="ticks" aria-hidden="true">
-            {saved.commit_means.map((_, i) => <i key={i} className={cn(i >= lo && i <= hi && (found ? "hit-one" : "in"))} />)}
-          </div>
+        <div className="versus glass">
           <Facts items={[
-            { value: percent(ours.accuracy), label: "right commit named" },
-            { value: percent(row("git bisect (1 run)").accuracy), label: "with git bisect" },
-            { value: ours.mean_runs.toFixed(0), label: "eval runs on average" },
+            { value: percent(ours.accuracy), label: "of searches name the right commit" },
+            { value: percent(row("git bisect (1 run)").accuracy), label: "with plain git bisect" },
           ]} />
-          <p className="muted">From {ours.trials} simulated searches over real eval runs of one demo agent.</p>
         </div>
       </div>
       <History search play={play} onRange={onRange} />
-      <p className="hero-foot">30 commits at their real average scores. The scatter and the search steps are illustrative.</p>
+      <div className="hero-foot">
+        <span>30 commits at their real average scores. The scatter and the search steps are illustrative.</span>
+        {found ? (
+          <span className="flex flex-wrap items-center gap-x-6">
+            <span><code className="bad-ink">{story.diff.sha}</code> made the score drop</span>
+            <button type="button" className="replay-btn" onClick={() => setPlay(play + 1)}><ArrowClockwise aria-hidden size={16} />Search again</button>
+          </span>
+        ) : <span>{hi - lo + 1} commits still under suspicion</span>}
+      </div>
     </section>
   );
 }

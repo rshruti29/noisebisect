@@ -3,6 +3,7 @@ import { Geist_Mono, Manrope } from "next/font/google";
 import type { ReactNode } from "react";
 import { Footer } from "../components/footer";
 import { Navbar } from "../components/navbar";
+import { Threads } from "../components/threads";
 import { SITE } from "../lib/links";
 import "./globals.css";
 
@@ -25,6 +26,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     <html lang="en" className={`${sans.variable} ${mono.variable}`}>
       <body id="top">
         <a href="#content" className="skip">Skip to content</a>
+        <Threads />
         <Navbar />
         <main id="content">{children}</main>
         <Footer />

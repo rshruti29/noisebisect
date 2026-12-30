@@ -8,7 +8,7 @@ import { applyEvent, initialView, percent, type Recording, type View } from "../
 import { ease, onView, rise } from "../../lib/motion";
 import story from "../../public/story.json";
 import { Loading, Skeleton } from "../ui/skeleton";
-import { Facts, Lede } from "./head";
+import { Lede } from "./head";
 
 const { diff } = story;
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -19,20 +19,12 @@ type Props = { review?: Review; error: string };
 export function Predict({ review, error }: Props) {
   const risk = review?.risk;
   return (
-    <section className="chapter duo">
-      <Lede
-        step="Step 1: Predict" title="Score every change before it runs"
-        foot={<Facts items={[{ value: "0", label: "LLM calls to score a change" }, { value: "93", label: "labeled changes it learned from" }]} />}
-      >
-        A small model scores every prompt, tool and config change before anything runs. It is a first hint, and it is
-        honest about being one: here it rated the change that broke the agent as low risk.
-      </Lede>
-      <motion.figure {...onView} variants={rise} className="panel slab">
-        <figcaption><code>{diff.sha}</code> {diff.message}<span className="sm:ml-auto">{diff.path}</span></figcaption>
+    <section className="chapter duo flip">
+      <motion.figure {...onView} variants={rise} className="glass slab max-lg:order-last">
+        <figcaption><code>{diff.sha}</code> {diff.message}</figcaption>
         <pre>
-          <span className="ctx">{`"${diff.tool}",`}</span>
-          <del>{`"${diff.before}",`}</del>
-          <ins>{`"${diff.after}",`}</ins>
+          <del><span className="good-ink">{diff.before}</span></del>
+          <ins><span className="bad-ink">{diff.after}</span></ins>
         </pre>
         <div className="risk">
           {review || error ? <strong className="num">{risk != null ? percent(risk) : "—"}</strong> : <Loading label="Loading risk"><Skeleton className="h-9 w-20" /></Loading>}
@@ -44,6 +36,10 @@ export function Predict({ review, error }: Props) {
           </p>
         </div>
       </motion.figure>
+      <Lede step="Step 1: Predict" title="Score every change before it runs">
+        A small model scores every prompt, tool and config change before anything runs, without a single LLM call. It is
+        a first hint, not a verdict. Here is a harmless looking edit that broke the agent.
+      </Lede>
     </section>
   );
 }
@@ -95,7 +91,7 @@ export function Bisect() {
   const shown = view && (guilty ?? view.testing);
   return (
     <section ref={track} className="chapter bisect">
-      <div className="bisect-pin"><div className="tile">
+      <div className="bisect-pin">
         <div className="head">
           <h2><span className="step">Step 2: Bisect</span>Search the history, noise included</h2>
           <p className="lead">First it checks that the drop is real. Then it repeats runs only where it is unsure. Scroll to play a real search.</p>
@@ -104,7 +100,7 @@ export function Bisect() {
           <>
             <p className={guilty != null ? "bisect-now done" : "bisect-now"}>
               {shown != null ? (
-                <><code>{view.commits[shown].sha.slice(0, 7)}</code> {guilty != null ? "is guilty" : "on trial"}, “{view.commits[shown].message}”</>
+                <><code className={guilty != null ? "bad-ink" : "good-ink"}>{view.commits[shown].sha.slice(0, 7)}</code> {guilty != null ? "is guilty" : "on trial"}, “{view.commits[shown].message}”</>
               ) : view.noise ? view.log[view.log.length - 1] : "Measuring the noise on the first and last commit"}
             </p>
             <Columns view={view} />
@@ -122,7 +118,7 @@ export function Bisect() {
             <Skeleton className="h-7 w-2/3" /><Skeleton className="h-[36vh] w-full" /><Skeleton className="h-16 w-1/2" />
           </Loading>
         )}
-      </div></div>
+      </div>
     </section>
   );
 }
@@ -148,15 +144,14 @@ export function Fix({ review, error }: Props) {
     <section className="chapter duo">
       <Lede
         step="Step 3: Fix" title="Repair the wording, then prove it"
-        foot={trial && <Facts items={[{ value: `+${(trial.gain * 100).toFixed(1)}`, label: "points on the related test cases" }, { value: trial.p.toFixed(3), label: "p value, so luck is unlikely" }]} />}
       >
         A bot drafts the smallest edit and runs the evals again with the new wording. You only see a fix when those real
         runs confirm it.
       </Lede>
-      <motion.div {...onView} variants={rise} className="panel fix-proof">
-        <p className="struck"><s>{diff.after}</s></p>
+      <motion.div {...onView} variants={rise} className="glass fix-proof">
+        <p className="struck"><s className="bad-ink">{diff.after}</s></p>
         {review ? (
-          <p className="mended">{review.fix ? review.fix.snippet : "No fix passed the check."}</p>
+          <p className="mended">{review.fix ? <span className="good-ink">{review.fix.snippet}</span> : "No fix passed the check."}</p>
         ) : error ? <p className="note">{error}</p> : (
           <Loading label="Loading the fix" className="grid gap-3"><Skeleton className="h-6 w-full" /><Skeleton className="h-6 w-2/3" /><Skeleton className="h-48 w-full" /></Loading>
         )}
@@ -167,7 +162,7 @@ export function Fix({ review, error }: Props) {
               <Runs name="with the new wording" scores={trial.scores} tone="healed" />
             </div>
             <p className="muted">
-              Average score on the related test cases, {trial.scores.length} runs each, p = {trial.p.toFixed(3)}.{" "}
+              Average score on the related test cases, {trial.scores.length} runs each, <span className="whitespace-nowrap">p = {trial.p.toFixed(3)}</span>.{" "}
               <Link href="/reviews">Read the review</Link>
             </p>
           </>

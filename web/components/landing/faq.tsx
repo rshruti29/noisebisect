@@ -1,6 +1,6 @@
 import { GithubLogo, Plus } from "@phosphor-icons/react";
 import { GITHUB } from "../../lib/links";
-import { Facts, Lede } from "./head";
+import { Lede } from "./head";
 
 /** Every number here is from the README. */
 const QUESTIONS = [
@@ -25,20 +25,12 @@ export function Faq() {
     <section id="questions" className="chapter duo">
       <Lede
         title="Fair questions, plain answers"
-        foot={(
-          <div className="grid gap-6">
-            <Facts items={[
-              { value: "86%", label: "right when it names a commit" },
-              { value: "103", label: "of 500 searches ended with: this could be noise" },
-            ]} />
-            <a className="btn justify-self-start" href={GITHUB}><GithubLogo aria-hidden size={20} />Read the code and the data</a>
-          </div>
-        )}
+        foot={<a className="btn quiet" href={GITHUB}><GithubLogo aria-hidden size={20} />Read the code and the data</a>}
       >
         What it does, what it costs, and where it still falls short. The scores on this page come from saved
         runs that you can open and check in the repository.
       </Lede>
-      <div className="faq">
+      <div className="glass faq">
         {QUESTIONS.map(({ q, a }, i) => (
           <details key={q} name="faq" open={i === 0}>
             <summary>{q}<Plus aria-hidden size={20} /></summary>

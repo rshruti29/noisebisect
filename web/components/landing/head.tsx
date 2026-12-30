@@ -17,9 +17,9 @@ export function Head({ step, title, className, children }: HeadProps) {
   );
 }
 
-/** The deep tile that opens a section: heading on top, `foot` at the bottom. */
+/** Text side of a section, with something small under it. */
 export function Lede({ foot, ...head }: HeadProps & { foot?: ReactNode }) {
-  return <div className="tile deep lede"><Head {...head} />{foot}</div>;
+  return <div className="lede"><Head {...head} />{foot}</div>;
 }
 
 export function Facts({ items }: { items: { value: string; label: string }[] }) {

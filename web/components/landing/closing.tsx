@@ -36,12 +36,12 @@ export function Protection() {
           </motion.ul>
         )}
       />
-        <motion.article {...onView} variants={rise} className="panel comment">
+        <motion.article {...onView} variants={rise} className="glass comment">
           <header><GithubLogo aria-hidden size={20} /><b>{guard.author}</b> commented on pull request 2</header>
           <p className="comment-risk"><strong className="num">{guard.highest}</strong> highest regression risk</p>
           <ul>
             {guard.files.map((f) => (
-              <li key={f.path}><code>{f.path}</code><b>{f.risk}</b><span>{f.why}</span></li>
+              <li key={f.path}><code><span className="good-ink">{f.path}</span></code><span>{f.why}</span></li>
             ))}
           </ul>
           <p className="muted">{guard.note}</p>
@@ -69,7 +69,7 @@ export function Evidence({ bench, model, benchError, modelError }: EvidenceProps
   ];
   return (
     <section className="chapter duo flip">
-      <div className="tile">
+      <div className="glass">
       <Head title="Right more often, and open about the price">
         {bench
           ? `${bench.rows[0].trials} simulated searches per method, drawn from ${bench.runs_per_commit} real runs of each commit of one demo agent. One square is one eval run.`
@@ -92,7 +92,7 @@ export function Evidence({ bench, model, benchError, modelError }: EvidenceProps
         ))}
       </motion.ul>
       </div>
-      <div className="tile deep lede">
+      <div className="lede">
         <Head title="The risk model is still weak, and we publish that too">
           It learned from one small agent. On real commits from other projects it did no better than guessing, so the
           search never depends on it.
@@ -102,7 +102,7 @@ export function Evidence({ bench, model, benchError, modelError }: EvidenceProps
             {scores.map((s) => <div key={s.name}><dt>{s.name}. {s.hint}.</dt><dd className="num">{s.value.toFixed(2)}</dd></div>)}
           </dl>
         ) : modelError ? <p className="note">{modelError}</p> : <Skeleton className="h-24 w-full" />}
-        <Link className="btn quiet self-start" href="/model">See every chart</Link>
+        <Link className="btn quiet" href="/model">See every chart</Link>
       </div>
     </section>
   );
@@ -147,7 +147,7 @@ export function Architecture() {
   const [active, setActive] = useState("");
   const uses = LAYERS.flatMap((l) => l.parts).find((p) => p.name === active)?.uses ?? [];
   return (
-    <section id="technology" className="chapter"><div className="tile">
+    <section id="technology" className="chapter">
       <Head className="wide-head" title="Small parts that each do one job">
         Four layers, from the place you start to the place results are kept. Point at a part, or tap it, to see what it
         relies on.
@@ -170,17 +170,17 @@ export function Architecture() {
           </motion.div>
         ))}
       </motion.div>
-    </div></section>
+    </section>
   );
 }
 
 export function FinalCall() {
   return (
-    <section className="chapter final"><div className="tile deep">
+    <section className="chapter final">
       <Head title="Stop guessing which change broke your agent">
         See the search run on a real history. No signup, nothing to install.
       </Head>
       <WatchBisect />
-    </div></section>
+    </section>
   );
 }

@@ -25,7 +25,7 @@ function Field({ scores: { good, culprit } }: { scores: Scores }) {
         <div className="field-mean" style={{ bottom: up(mean) }} />
         {[{ name: "Last good commit", xs: good, bad: false }, { name: "Guilty commit", xs: culprit, bad: true }].map(({ name, xs, bad }) => (
           <motion.div key={name} {...onView} variants={stagger} className={bad ? "field-half bad" : "field-half"}>
-            <h3>{name}</h3>
+            <h3><span className={bad ? "bad-ink" : "good-ink"}>{name}</span></h3>
             {xs.map((s, i) => (
               <motion.i
                 key={i}
@@ -58,7 +58,6 @@ export function Problem({ bench, error }: { bench: Benchmarks | null; error: str
         foot={noise && (
           <Facts items={[
             { value: `${noise.lucky} of ${scores.culprit.length}`, label: "runs of the guilty commit beat the good average" },
-            { value: `±${(noise.std * 100).toFixed(1)}`, label: "points of noise when nothing changed" },
           ]} />
         )}
       >
@@ -66,7 +65,7 @@ export function Problem({ bench, error }: { bench: Benchmarks | null; error: str
         itself. Plain git bisect trusts one run per commit. Land on a lucky one, and it clears the guilty commit and
         blames another.
       </Lede>
-      <div className="tile field-wrap">
+      <div className="glass field-wrap">
         {scores
           ? <Field scores={scores} />
           : error || bench
