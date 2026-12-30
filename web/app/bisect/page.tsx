@@ -118,7 +118,7 @@ export default function BisectPage() {
   const reviewed = culprit && reviews?.some((r) => r.id === culprit.sha);
   return (
     <Page>
-      <section className="chapter">
+      <section className="chapter page-top">
         <div className="head">
           <h1>{DEMO ? "Bisect replay" : "Live bisect"}</h1>
           <p className="lead">Demo agent, 30 commits, one hidden regression. A taller column means a more likely culprit.</p>
@@ -128,8 +128,8 @@ export default function BisectPage() {
             Most eval runs{" "}
             <input type="number" min={16} max={500} required value={budget} onChange={(e) => setBudget(e.target.valueAsNumber || 0)} />
           </label>}
-          {!DEMO && <button className="btn btn-peach" disabled={running}>{running ? "Running…" : "Start"}</button>}
-          <button type="button" className={DEMO ? "btn btn-peach" : "btn btn-line"} disabled={running} onClick={replay}>
+          {!DEMO && <button className="btn" disabled={running}>{running ? "Running…" : "Start"}</button>}
+          <button type="button" className={DEMO ? "btn" : "btn quiet"} disabled={running} onClick={replay}>
             {replaying ? "Play again" : "Watch a replay"}
           </button>
         </form>
@@ -191,9 +191,11 @@ export default function BisectPage() {
         )}
       </section>
       {view && view.log.length > 0 && (
-        <section className="chapter pt-0!">
-          <h2>Log</h2>
-          <ol className="log">{view.log.map((line, i) => <li key={i}>{line}</li>)}</ol>
+        <section className="chapter more">
+          <div>
+            <h2>Log</h2>
+            <ol className="log">{view.log.map((line, i) => <li key={i}>{line}</li>)}</ol>
+          </div>
         </section>
       )}
     </Page>

@@ -52,7 +52,7 @@ function Chat({ reviewId }: { reviewId: string }) {
       <h2>Ask about this change</h2>
       <div className="ask">
         <input aria-label="Question" required maxLength={4000} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Why is this risky?" />
-        <button className="btn btn-peach" disabled={busy}>{busy ? "Thinking…" : "Ask"}</button>
+        <button className="btn" disabled={busy}>{busy ? "Thinking…" : "Ask"}</button>
       </div>
       {DEMO && <p className="muted">Answers come from an AI model hosted by Groq and can be wrong. Do not enter private information.</p>}
       <p aria-live="polite" className="answer">{answer}</p>
@@ -72,7 +72,7 @@ function Summary({ review: r }: { review: Review }) {
         <strong className="num">{r.risk === null ? "—" : percent(r.risk)}</strong>
         <div>
           <div className="meter mb-4" aria-hidden="true"><i style={{ width: percent(r.risk ?? 0) }} /></div>
-          <p>regression risk{r.risk === null && ", not yet measured"}</p>
+          <p>Regression risk{r.risk === null && ", not yet measured"}</p>
           {r.reasons.length > 0 && <ul>{r.reasons.map((x) => <li key={x}>{x}</li>)}</ul>}
         </div>
       </div>
@@ -84,10 +84,10 @@ function Fix({ review: r }: { review: Review }) {
   const proof = r.trials.find((t) => t.verified);
   const rewrite = r.fix?.kind === "rewrite";
   return (
-    <section className={r.trials.length > 0 ? "chapter fix pt-0!" : "chapter fix alone pt-0!"}>
+    <section className={r.trials.length > 0 ? "chapter duo more" : "chapter more"}>
       <div className="fix-text">
         <h2>{r.fix ? (rewrite ? "Verified fix: new wording" : "Verified fix: restore the old text") : "No verified fix found"}</h2>
-        {r.fix && <p className="mended">{r.fix.snippet}</p>}
+        {r.fix && <p className="mended"><span className="good-ink">{r.fix.snippet}</span></p>}
       </div>
       {r.trials.length > 0 && (
         <div className="panel fix-proof">
@@ -98,7 +98,7 @@ function Fix({ review: r }: { review: Review }) {
             </div>
           )}
           <table>
-            <thead><tr><th>Fix tried</th><th>Change in score</th><th>p-value</th><th>Runs</th><th>Verified</th></tr></thead>
+            <thead><tr><th>Fix tried</th><th>Change in score</th><th>p value</th><th>Runs</th><th>Verified</th></tr></thead>
             <tbody>
               {r.trials.map((t) => (
                 <tr key={t.kind}>
@@ -124,7 +124,7 @@ export default function Reviews() {
   const current = data?.find((r) => r.id === picked) ?? data?.[0];
   return (
     <Page>
-      <section className="chapter">
+      <section className="chapter page-top">
         <h1 className="head">Commit reviews</h1>
         {error && <p role="alert" className="error">{error}</p>}
         {!data && !error && (
@@ -137,7 +137,7 @@ export default function Reviews() {
         {data && data.length > 1 && (
           <div className="picks">
             {data.map((r) => (
-              <button key={r.id} className="btn btn-line" aria-pressed={r === current} onClick={() => setPicked(r.id)}>
+              <button key={r.id} className="btn quiet" aria-pressed={r === current} onClick={() => setPicked(r.id)}>
                 {r.tool || r.path} {r.id.slice(0, 7)}
               </button>
             ))}
@@ -146,7 +146,7 @@ export default function Reviews() {
         {current && <Summary review={current} />}
       </section>
       {current && <Fix key={`fix-${current.id}`} review={current} />}
-      {current && <section className="chapter pt-0!"><Chat key={current.id} reviewId={current.id} /></section>}
+      {current && <section className="chapter more"><div><Chat key={current.id} reviewId={current.id} /></div></section>}
     </Page>
   );
 }

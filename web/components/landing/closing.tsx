@@ -1,152 +1,175 @@
 "use client";
 
+import { ChatText, CheckCircle, GithubLogo, HandPalm, Pulse } from "@phosphor-icons/react";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState } from "react";
 import type { Benchmarks, ModelReport } from "../../lib/api";
 import { percent } from "../../lib/bisect";
-import { GITHUB } from "../../lib/links";
 import { onView, rise, stagger } from "../../lib/motion";
+import { cn } from "../../lib/utils";
 import story from "../../public/story.json";
-import { GitHubMark } from "../brand";
-import { Loading, Skeleton } from "../ui/skeleton";
+import { Skeleton } from "../ui/skeleton";
+import { Head, Lede } from "./head";
+import { WatchBisect } from "./hero";
 
 const { guard } = story;
+
+const PERKS = [
+  { icon: Pulse, title: "Runs on every pull request", text: "A GitHub Action scores the changed prompt, tool and config files." },
+  { icon: ChatText, title: "Says why", text: "Each file gets a risk and a reason in plain words." },
+  { icon: HandPalm, title: "Never blocks a merge", text: "It comments. You decide." },
+  { icon: CheckCircle, title: "Checks its own fixes", text: "A fix is suggested only if real evals confirm it." },
+];
 
 /** The guard's comment is copied from pull request 2 of this repository. */
 export function Protection() {
   return (
-    <section id="features" className="chapter protect">
-      <motion.div {...onView} variants={stagger} className="protect-left">
-        <motion.h2 variants={rise}>Catch risky changes before they reach production.</motion.h2>
-        <motion.ul variants={rise}>
-          <li><b>Runs on every pull request.</b> A GitHub Action scores the changed prompt, tool and config files.</li>
-          <li><b>Says why.</b> Each file gets a risk and a reason in plain words.</li>
-          <li><b>Never blocks a merge.</b> It comments. You decide.</li>
-          <li><b>Checks its own fixes.</b> Run <code>noisebisect review</code> and a fix is suggested only if real evals confirm it.</li>
-        </motion.ul>
-      </motion.div>
-      <div className="protect-right">
-        <motion.article {...onView} variants={rise} className="panel comment">
-          <header><GitHubMark /><b>{guard.author}</b> commented on pull request 2</header>
+    <section id="features" className="chapter duo">
+      <Lede
+        title="Hear about a risky change while it is still a pull request"
+        foot={(
+          <motion.ul {...onView} variants={stagger} className="perks">
+            {PERKS.map(({ icon: Icon, title, text }) => (
+              <motion.li key={title} variants={rise}><Icon aria-hidden size={24} className="text-ink" /><div><b>{title}</b>{text}</div></motion.li>
+            ))}
+          </motion.ul>
+        )}
+      />
+        <motion.article {...onView} variants={rise} className="glass comment">
+          <header><GithubLogo aria-hidden size={20} /><b>{guard.author}</b> commented on pull request 2</header>
           <p className="comment-risk"><strong className="num">{guard.highest}</strong> highest regression risk</p>
           <ul>
             {guard.files.map((f) => (
-              <li key={f.path}><code>{f.path}</code><b>{f.risk}</b><span>{f.why}</span></li>
+              <li key={f.path}><code><span className="good-ink">{f.path}</span></code><span>{f.why}</span></li>
             ))}
           </ul>
-          <p>{guard.note}</p>
-          <a href={guard.url}>See the comment on GitHub</a>
+          <p className="muted">{guard.note}</p>
+          <p><a href={guard.url}>See the comment on GitHub</a></p>
         </motion.article>
-      </div>
     </section>
   );
-}
-
-function Value({ ready, className, children }: { ready: boolean; className?: string; children: ReactNode }) {
-  return ready ? <>{children}</> : <Skeleton className={className ?? "h-10 w-24"} />;
 }
 
 type EvidenceProps = { bench: Benchmarks | null; model: ModelReport | null; benchError: string; modelError: string };
 
-/** Type size and line length both follow the measured numbers. */
+/** Accuracy next to its price: every square is one eval run. */
 export function Evidence({ bench, model, benchError, modelError }: EvidenceProps) {
-  const row = (name: string) => bench?.rows.find((r) => r.method.startsWith(name));
-  const ours = bench?.rows.find((r) => r.method === "noisebisect");
-  const git = row("git bisect");
-  const every = row("every commit");
+  const methods = [
+    { method: "git bisect (1 run)", name: "git bisect", ours: false },
+    { method: "noisebisect", name: "NoiseBisect", ours: true },
+    { method: "every commit x20", name: "Every commit, 20 times", ours: false },
+  ].flatMap((m) => bench?.rows.filter((r) => r.method === m.method).map((r) => ({ ...m, ...r })) ?? []);
   const best = model?.models[model.chosen].unseen_mutation_type;
-  const longest = Math.max(1, ...[ours, git, every].map((r) => r?.mean_runs ?? 0));
-  const dash = (x?: number) => (x == null ? "—" : x.toFixed(2));
-  const scores = [
-    { name: "ROC-AUC, new kinds of change", value: dash(best?.roc_auc), hint: "0.5 is guessing" },
-    { name: "ROC-AUC, real commits", value: dash(model?.real?.roc_auc), hint: model?.real ? `${model.real.n} commits, no better than guessing` : "Not yet measured" },
-    { name: "PR-AUC", value: dash(best?.pr_auc), hint: best ? `${best.base_rate.toFixed(2)} is guessing` : "" },
-    { name: "Brier score", value: dash(best?.brier), hint: "lower is better" },
-    { name: "Feature importance", value: "—", hint: "Not yet measured" },
+  const scores = best && [
+    { name: "ROC AUC, new kinds of change", value: best.roc_auc, hint: "0.5 is guessing" },
+    ...(model.real ? [{ name: "ROC AUC, real commits", value: model.real.roc_auc, hint: `${model.real.n} commits, no skill shown` }] : []),
+    { name: "PR AUC", value: best.pr_auc, hint: `${best.base_rate.toFixed(2)} is guessing` },
+    { name: "Brier score", value: best.brier, hint: "Lower is better" },
   ];
   return (
-    <section className="chapter">
-      <motion.h2 {...onView} variants={rise} className="head">Built on measurable evidence, not assumptions.</motion.h2>
-      <div className="proof reveal">
-      <div className="panel duel">
-        {[{ r: ours, who: "NoiseBisect finds the guilty commit" }, { r: git, who: "git bisect finds it" }].map(({ r, who }, i) => (
-          <div key={who} className={i ? "" : "winner"}>
-            <Value ready={!!bench || !!benchError} className="h-9 w-20">
-              <strong className="num">{r ? percent(r.accuracy) : "—"}</strong>
-            </Value>
-            <span>{who}</span>
-          </div>
+    <section className="chapter duo flip">
+      <div className="glass">
+      <Head title="Right more often, and open about the price">
+        {bench
+          ? `${bench.rows[0].trials} simulated searches per method, drawn from ${bench.runs_per_commit} real runs of each commit of one demo agent. One square is one eval run.`
+          : "Each method searched the same demo history. One square is one eval run."}
+      </Head>
+      {benchError && <p className="note">{benchError}</p>}
+      {!bench && !benchError && <Skeleton className="h-64 w-full rounded-2xl" />}
+      <motion.ul {...onView} variants={stagger} className="duel" key={methods.length}>
+        {methods.map((m) => (
+          <motion.li key={m.method} variants={rise} className={m.ours ? "ours" : ""}>
+            <div>
+              <h3>{m.name}</h3>
+              <p><strong className="num">{percent(m.accuracy)}</strong> right</p>
+            </div>
+            <div className="grid content-end gap-3">
+              <div className="squares" aria-hidden="true">{Array.from({ length: Math.round(m.mean_runs) }, (_, i) => <i key={i} />)}</div>
+              <p className="muted">{m.mean_runs.toFixed(0)} eval runs on average</p>
+            </div>
+          </motion.li>
         ))}
+      </motion.ul>
       </div>
-      {!bench && (benchError ? <p className="note">{benchError}</p> : <Skeleton className="h-56 w-full rounded-2xl" />)}
-      {bench && (
-        <div className="panel cost">
-          <h3>What it costs, in eval runs</h3>
-          {[{ r: git, name: "git bisect" }, { r: ours, name: "NoiseBisect" }, { r: every, name: "Every commit, 20 times" }].map(({ r, name }) => r && (
-            <div key={name} className={r === ours ? "ours" : ""}>
-              <span>{name}</span>
-              <motion.i initial={{ scaleX: 0 }} whileInView={{ scaleX: 1 }} viewport={{ once: true }} transition={{ duration: 0.9 }} style={{ width: `${(r.mean_runs / longest) * 100}%` }} />
-              <b>{r.mean_runs.toFixed(0)}</b>
-            </div>
-          ))}
-          <p>{bench.rows[0].trials} simulated bisects per method, drawn from {bench.runs_per_commit} real runs of each commit of one demo agent.</p>
-        </div>
-      )}
-      </div>
-      <div className="panel scores reveal">
-        <h3>The risk model is still weak, and we publish that too</h3>
-        <dl className="stats two-line">
-          {scores.map((s) => (
-            <div key={s.name}>
-              <dt>{s.name}</dt>
-              <dd className="num"><Value ready={!!model || !!modelError || s.value !== "—"}>{s.value}</Value></dd>
-              <dd className="hint">{s.hint}</dd>
-            </div>
-          ))}
-        </dl>
-        {modelError && <p className="note">{modelError}</p>}
-        <Link className="btn btn-line" href="/model">See calibration and every chart</Link>
+      <div className="lede">
+        <Head title="The risk model is still weak, and we publish that too">
+          It learned from one small agent. On real commits from other projects it did no better than guessing, so the
+          search never depends on it.
+        </Head>
+        {scores ? (
+          <dl className="facts">
+            {scores.map((s) => <div key={s.name}><dt>{s.name}. {s.hint}.</dt><dd className="num">{s.value.toFixed(2)}</dd></div>)}
+          </dl>
+        ) : modelError ? <p className="note">{modelError}</p> : <Skeleton className="h-24 w-full" />}
+        <Link className="btn quiet" href="/model">See every chart</Link>
       </div>
     </section>
   );
 }
 
-const PARTS = [
-  { x: 40, y: 90, name: "Website", text: "Next.js" },
-  { x: 40, y: 290, name: "Command line", text: "noisebisect" },
-  { x: 40, y: 490, name: "GitHub Action", text: "comments on PRs" },
-  { x: 330, y: 90, name: "API", text: "FastAPI, WebSocket" },
-  { x: 330, y: -60, name: "SQLite", text: "jobs, events, reviews" },
-  { x: 620, y: 90, name: "Bisect engine", text: "SPRT, probability" },
-  { x: 620, y: 290, name: "Fix bot", text: "LangGraph" },
-  { x: 620, y: 490, name: "Risk model", text: "scikit-learn, XGBoost" },
-  { x: 910, y: 190, name: "Eval runner", text: "repeats, budgets" },
-  { x: 910, y: 490, name: "MLflow", text: "optional log" },
-  { x: 1180, y: 90, name: "Cache", text: "disk, Redis" },
-  { x: 1180, y: 290, name: "Language model", text: "Ollama" },
-];
-/** Orthogonal wires between the parts, in the same units as PARTS. */
-const WIRES = [
-  "M210 110H320", "M340 80V-10", "M500 110H610", "M560 110V510H610", "M210 310H610", "M530 310V130H610", "M270 310V510",
-  "M210 510H610", "M640 340V480", "M800 110H860V210H900", "M740 310H860V210", "M1080 210H1130V110H1170", "M1130 210V310H1170", "M800 510H900",
+/** `uses` follows the architecture diagram in the README. */
+const LAYERS: { title: string; parts: { name: string; text: string; uses: string[] }[] }[] = [
+  {
+    title: "Where you start",
+    parts: [
+      { name: "Website", text: "Next.js", uses: ["API"] },
+      { name: "Command line", text: "noisebisect", uses: ["Risk model", "Bisect engine", "Fix bot"] },
+      { name: "GitHub Action", text: "Comments on pull requests", uses: ["Risk model"] },
+    ],
+  },
+  {
+    title: "What decides",
+    parts: [
+      { name: "API", text: "FastAPI, WebSocket", uses: ["Risk model", "Bisect engine", "SQLite"] },
+      { name: "Bisect engine", text: "Sequential test, probability", uses: ["Eval runner"] },
+      { name: "Fix bot", text: "LangGraph", uses: ["Risk model", "Eval runner", "Language model"] },
+    ],
+  },
+  {
+    title: "What measures",
+    parts: [
+      { name: "Risk model", text: "scikit-learn, XGBoost", uses: [] },
+      { name: "Eval runner", text: "Repeats, budgets", uses: ["Result cache", "Language model"] },
+      { name: "Language model", text: "Ollama", uses: [] },
+    ],
+  },
+  {
+    title: "What remembers",
+    parts: [
+      { name: "Result cache", text: "Disk, Redis", uses: [] },
+      { name: "SQLite", text: "Jobs and reviews", uses: [] },
+    ],
+  },
 ];
 
 export function Architecture() {
+  const [active, setActive] = useState("");
+  const uses = LAYERS.flatMap((l) => l.parts).find((p) => p.name === active)?.uses ?? [];
   return (
     <section id="technology" className="chapter">
-      <motion.h2 {...onView} variants={rise} className="head">An engineering system built for intelligent regression detection.</motion.h2>
-      <svg viewBox="0 -70 1400 620" className="plan reveal" role="img" aria-label="The website talks to the API. The API, the command line and the GitHub Action use the risk model. The API and the command line also use the bisect engine. The bisect engine and the fix bot use the eval runner, which uses the cache and the language model. The API stores its data in SQLite.">
-        {WIRES.map((d) => <g key={d}><path className="wire" d={d} /><path className="pulse" d={d} pathLength="100" /></g>)}
-        {PARTS.map((p) => (
-          <g key={p.name} transform={`translate(${p.x} ${p.y})`}>
-            <rect x="-10" y="-8" width="182" height="56" rx="8" className="node" />
-            <text className="part" y="16">{p.name}</text>
-            <text className="tech" y="38">{p.text}</text>
-          </g>
+      <Head className="wide-head" title="Small parts that each do one job">
+        Four layers, from the place you start to the place results are kept. Point at a part, or tap it, to see what it
+        relies on.
+      </Head>
+      <motion.div {...onView} variants={stagger} className="parts" onPointerLeave={() => setActive("")}>
+        {LAYERS.map((l) => (
+          <motion.div key={l.title} variants={rise}>
+            <h3>{l.title}</h3>
+            <ul>
+              {l.parts.map((p) => {
+                const on = p.name === active || uses.includes(p.name);
+                return (
+                  <li key={p.name} onPointerEnter={() => setActive(p.name)} className={cn(active && (on ? "lit" : "dim"))}>
+                    <b>{p.name}</b><span>{p.text}</span>
+                    {p.uses.length > 0 && <span className="sr-only">Relies on {p.uses.join(", ")}</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          </motion.div>
         ))}
-      </svg>
-      <ul className="plan-list">{PARTS.map((p) => <li key={p.name}><b>{p.name}</b><span>{p.text}</span></li>)}</ul>
+      </motion.div>
     </section>
   );
 }
@@ -154,14 +177,10 @@ export function Architecture() {
 export function FinalCall() {
   return (
     <section className="chapter final">
-      <motion.h2 {...onView} variants={rise}>Stop guessing which AI change broke production.</motion.h2>
-      <motion.div {...onView} variants={rise}>
-        <p>Predict risky changes, find the culprit and verify the fix.</p>
-        <div className="actions">
-          <Link className="btn btn-peach" href="/bisect?job=replay">Explore the demo</Link>
-          <a className="btn btn-line" href={GITHUB}><GitHubMark />View the GitHub repository</a>
-        </div>
-      </motion.div>
+      <Head title="Stop guessing which change broke your agent">
+        See the search run on a real history. No signup, nothing to install.
+      </Head>
+      <WatchBisect />
     </section>
   );
 }

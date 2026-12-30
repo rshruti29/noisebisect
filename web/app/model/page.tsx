@@ -13,7 +13,7 @@ function Bench({ b }: { b: Benchmarks }) {
   const ceiling = Math.ceil(Math.max(...b.commit_means) * 10) / 10;
   return (
     <>
-      <section className="chapter pt-0!">
+      <section className="chapter more">
         <h2>Bisect benchmark</h2>
         <p className="muted mt-3!">
           {b.rows[0].trials} simulated bisects per method. Each one draws scores from {b.runs_per_commit} real
@@ -22,19 +22,19 @@ function Bench({ b }: { b: Benchmarks }) {
         <div className="split">
           <section className="panel">
             <h3>How often the right commit was found</h3>
-            <Bars rows={b.rows.map((r) => ({ label: r.method, value: r.accuracy, text: percent(r.accuracy) }))} />
+            <Bars rows={b.rows.map((r) => ({ label: r.method, value: r.accuracy, text: percent(r.accuracy), ours: r.method === "noisebisect" }))} />
           </section>
           <section className="panel">
             <h3>Average eval runs needed</h3>
-            <Bars rows={b.rows.map((r) => ({ label: r.method, value: r.mean_runs, text: r.mean_runs.toFixed(0) }))} />
+            <Bars rows={b.rows.map((r) => ({ label: r.method, value: r.mean_runs, text: r.mean_runs.toFixed(0), ours: r.method === "noisebisect" }))} />
           </section>
         </div>
       </section>
-      <section className="chapter pt-0!">
+      <section className="chapter more">
       <div className="panel wide">
         <div>
           <h3>Mean eval score per commit</h3>
-          <p className="muted">The red dot is the commit with the hidden regression. The rest of the movement is noise or small changes.</p>
+          <p className="muted">The coral dot is the commit with the hidden regression. The rest of the movement is noise or small changes.</p>
         </div>
         <Plot
           title="Mean eval score of each commit"
@@ -57,11 +57,11 @@ function Model({ m }: { m: ModelReport }) {
       <p className="muted mt-3!">
         Proof of concept, trained on {best.n} changes to one demo agent. These scores are for kinds of change the model did not see in training.
       </p>
-      <div className="panel scores"><dl className="stats m-0!">
-        <div><dt>ROC-AUC</dt><dd className="num">{best.roc_auc.toFixed(2)}</dd><dd className="hint">0.5 is guessing</dd></div>
-        <div><dt>PR-AUC</dt><dd className="num">{best.pr_auc.toFixed(2)}</dd><dd className="hint">{best.base_rate.toFixed(2)} is guessing</dd></div>
+      <div className="panel mt-6"><dl className="stats">
+        <div><dt>ROC AUC</dt><dd className="num">{best.roc_auc.toFixed(2)}</dd><dd className="hint">0.5 is guessing</dd></div>
+        <div><dt>PR AUC</dt><dd className="num">{best.pr_auc.toFixed(2)}</dd><dd className="hint">{best.base_rate.toFixed(2)} is guessing</dd></div>
         <div><dt>Brier score</dt><dd className="num">{best.brier.toFixed(2)}</dd><dd className="hint">lower is better</dd></div>
-        <div><dt>ROC-AUC on real changes</dt><dd className="num">{m.real ? m.real.roc_auc.toFixed(2) : "—"}</dd><dd className="hint">{m.real ? `${m.real.n} changes, 0.5 is guessing` : "not yet measured"}</dd></div>
+        <div><dt>ROC AUC on real changes</dt><dd className="num">{m.real ? m.real.roc_auc.toFixed(2) : "—"}</dd><dd className="hint">{m.real ? `${m.real.n} changes, 0.5 is guessing` : "not yet measured"}</dd></div>
       </dl></div>
       <div className="split">
         <section className="panel">
@@ -86,7 +86,7 @@ function Model({ m }: { m: ModelReport }) {
         </section>
       </div>
       <section className="panel mt-6">
-        <h3>Hits and misses at a 50% cut-off</h3>
+        <h3>Hits and misses at a 50% cutoff</h3>
         <table className="hits">
           <thead><tr><th></th><th>Flagged</th><th>Not flagged</th></tr></thead>
           <tbody>
@@ -114,17 +114,17 @@ export default function Results() {
   const model = useApi<ModelReport>("/api/model/metrics");
   return (
     <Page>
-      <section className="chapter head mb-0!">
+      <section className="chapter page-top head mb-0!">
         <h1>Results</h1>
         <p className="lead">How well the bisect and the risk model work so far, weak scores included.</p>
       </section>
       {bench.data ? <Bench b={bench.data} /> : (
-        <section className="chapter pt-0!">
+        <section className="chapter more">
           <h2>Bisect benchmark</h2>
           {bench.error ? <p className="mt-3!">{bench.error}</p> : <Placeholder label="Loading the benchmark" />}
         </section>
       )}
-      <section className="chapter pt-0!">
+      <section className="chapter more">
         <h2>Risk model</h2>
         {model.data ? <Model m={model.data} /> : model.error ? <p className="mt-3!">{model.error}</p> : <Placeholder label="Loading the model scores" />}
       </section>
